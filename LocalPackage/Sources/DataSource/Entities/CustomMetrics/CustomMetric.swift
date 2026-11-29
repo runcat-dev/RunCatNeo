@@ -18,9 +18,12 @@
  limitations under the License.
  */
 
+import Foundation
+
 public struct CustomMetric: Decodable, Sendable, Equatable {
     public var title: String
     public var formattedValue: String
+    public var url: URL?
     public var normalized: Normalized?
 
     public enum Normalized: Sendable, Equatable {
@@ -31,13 +34,15 @@ public struct CustomMetric: Decodable, Sendable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case title
         case formattedValue
+        case url
         case normalizedValue
         case normalizedValues
     }
 
-    public init(title: String, formattedValue: String, normalized: Normalized? = nil) {
+    public init(title: String, formattedValue: String, url: URL? = nil, normalized: Normalized? = nil) {
         self.title = title
         self.formattedValue = formattedValue
+        self.url = url
         self.normalized = normalized
     }
 
@@ -45,6 +50,7 @@ public struct CustomMetric: Decodable, Sendable, Equatable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         title = try container.decode(String.self, forKey: .title)
         formattedValue = try container.decode(String.self, forKey: .formattedValue)
+        url = try container.decodeIfPresent(String.self, forKey: .url).flatMap(URL.init(httpsString:))
         let normalizedValue = try container.decodeIfPresent(Double.self, forKey: .normalizedValue)
         let normalizedValues = try container.decodeIfPresent([Double].self, forKey: .normalizedValues)
         switch (normalizedValue, normalizedValues) {
