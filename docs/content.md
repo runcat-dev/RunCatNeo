@@ -75,8 +75,8 @@ Beyond CPU, RunCat Neo can watch a JSON file you maintain and render it as a car
 - [JSON schema reference](https://github.com/runcat-dev/RunCatNeo/blob/main/docs/CustomMetricsSchema.md)
 - [Claude Code statusLine sample](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/claude-code)
 - [Codex hook sample](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/codex)
-- [Weather sample](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/weather)
 - [GPU sample](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/gpu)
+- [Weather sample](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/weather)
 
 :::
 

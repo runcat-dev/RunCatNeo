@@ -76,8 +76,8 @@ CPU だけでなく、RunCat Neo は自分で用意した JSON ファイルを�
 - [JSON スキーマリファレンス](https://github.com/runcat-dev/RunCatNeo/blob/main/docs/CustomMetricsSchema.md)
 - [Claude Code statusLine サンプル](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/claude-code)
 - [Codex hook サンプル](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/codex)
-- [天気サンプル](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/weather)
 - [GPU サンプル](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/gpu)
+- [天気サンプル](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/weather)
 
 :::
 
