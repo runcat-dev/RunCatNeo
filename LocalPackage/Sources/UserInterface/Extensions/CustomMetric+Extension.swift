@@ -19,9 +19,24 @@
  */
 
 import DataSource
+import SwiftUI
 
 extension CustomMetric {
     private static let lineGraphValueCountLimit = 60
+
+    var attributedString: AttributedString {
+        var value = AttributedString(formattedValue)
+        if let url {
+            value.link = url
+            value.foregroundColor = Color.primary
+            value.underlineStyle = Text.LineStyle.single
+        }
+        return AttributedString("\(title): ") + value
+    }
+
+    var urlString: String {
+        url?.absoluteString ?? ""
+    }
 
     var barGraphValue: Double? {
         guard case let .value(value) = normalized else { return nil }

@@ -62,8 +62,9 @@ struct CustomMetricsCardView: View {
                 Text(verbatim: snapshot.title)
                 Group {
                     ForEach(snapshot.metrics.enumerated(), id: \.offset) { _, metric in
-                        Text(verbatim: "\(metric.title): \(metric.formattedValue)")
+                        Text(metric.attributedString)
                             .font(.caption)
+                            .help(metric.urlString)
                         if let barGraphValue = metric.barGraphValue {
                             BarGraphView(value: barGraphValue)
                         }
