@@ -26,6 +26,7 @@ ioreg (IOKit registry) → runcat-gpu.py → gpu.json → RunCat Neo
    ```
 3. Register the LaunchAgent so it keeps updating:
    ```bash
+   mkdir -p ~/Library/LaunchAgents
    cp dev.runcat.gpu-sample.plist ~/Library/LaunchAgents/dev.runcat.gpu-sample.plist
    ```
    Open the copied plist and replace `/Users/YOU` with your home path, then:

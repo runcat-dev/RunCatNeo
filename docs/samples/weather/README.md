@@ -27,6 +27,7 @@ Open-Meteo API → update-weather.py → weather.json → RunCat Neo
    ```
 3. Register the LaunchAgent so it keeps running every hour:
    ```bash
+   mkdir -p ~/Library/LaunchAgents
    cp dev.runcat.weather-sample.plist ~/Library/LaunchAgents/dev.runcat.weather-sample.plist
    ```
    Open the copied plist and replace `/Users/YOU` with your home path, then:
