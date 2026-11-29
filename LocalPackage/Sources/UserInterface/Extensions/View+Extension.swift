@@ -29,7 +29,7 @@ extension View {
 #endif
     }
 
-    @ViewBuilder
+    @ContentBuilder
     func labelStyle(isReady: Bool) -> some View {
         if isReady {
             labelStyle(.iconOnly)

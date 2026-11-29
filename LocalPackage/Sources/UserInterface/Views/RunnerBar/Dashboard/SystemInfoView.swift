@@ -24,7 +24,7 @@ import SystemInfoKit
 struct SystemInfoView<Accessory: View>: View {
     var systemInfo: any SystemInfo
     var isVisibleDetails = true
-    @ViewBuilder var accessory: () -> Accessory
+    @ContentBuilder var accessory: () -> Accessory
 
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
