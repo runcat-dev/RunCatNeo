@@ -44,6 +44,7 @@ struct RunnerBarView: View {
             return true
         }
         nsImage.isTemplate = store.isTemplate
+        nsImage.accessibilityDescription = store.appName
         return nsImage
     }
 

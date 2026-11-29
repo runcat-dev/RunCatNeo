@@ -26,6 +26,14 @@ struct RunnerBarTests {
     }
 
     @MainActor @Test
+    func appName_returns_name_set_after_init() {
+        let appState = AllocatedUnfairLock<AppState>(initialState: .init())
+        let sut = RunnerBar(.testDependencies(appStateClient: .testDependency(appState)))
+        appState.withLock { $0.name = "RunCat Neo" }
+        #expect(sut.appName == "RunCat Neo")
+    }
+
+    @MainActor @Test
     func send_viewAppeared_applies_latest_runner_bundle_to_event_bridge() async {
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())
         appState.withLock {
