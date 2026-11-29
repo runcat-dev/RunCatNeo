@@ -63,6 +63,18 @@ These are the authoritative line-level style rules for all Swift code in this re
 
 - Pass `bundle: .module` to every localized `Text`/`Label` initializer.
 - Do not add `#Preview` blocks.
+- When a custom view is named after a SwiftUI component (e.g. `WarningCaptionLabel` after `Label`), model its initializer on that component's API.
+  Accept view content through generic `@ContentBuilder` closures instead of concrete view values such as `Text`, so that call sites read like standard SwiftUI:
+
+  ```swift
+  // ✅
+  WarningCaptionLabel {
+      Text("errorDetected", bundle: .module)
+  }
+
+  // ❌
+  WarningCaptionLabel(title: Text("errorDetected", bundle: .module))
+  ```
 
 ## Tests
 

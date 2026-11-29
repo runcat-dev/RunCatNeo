@@ -2217,61 +2217,61 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⚠︎ Fehler erkannt"
+            "value" : "Fehler erkannt"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⚠︎ Error Detected"
+            "value" : "Error Detected"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⚠︎ Error detectado"
+            "value" : "Error detectado"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⚠︎ Erreur détectée"
+            "value" : "Erreur détectée"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⚠︎ 異常あり"
+            "value" : "異常あり"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⚠︎ 오류 감지됨"
+            "value" : "오류 감지됨"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⚠︎ Обнаружена ошибка"
+            "value" : "Обнаружена ошибка"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⚠︎ Phát hiện lỗi"
+            "value" : "Phát hiện lỗi"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⚠︎ 检测到错误"
+            "value" : "检测到错误"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⚠︎ 偵測到錯誤"
+            "value" : "偵測到錯誤"
           }
         }
       }
