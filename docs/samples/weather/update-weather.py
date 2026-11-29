@@ -13,7 +13,7 @@ writes ~/.runcat/weather.json shaped like:
         {"title": "Temperature",    "formattedValue": "18°C"},
         {"title": "Chance of rain", "formattedValue": "20%", "normalizedValue": 0.2},
         {"title": "Humidity",       "formattedValue": "55%", "normalizedValue": 0.55},
-        {"title": "Weather data",   "formattedValue": "Open-Meteo.com"}
+        {"title": "Weather data",   "formattedValue": "Open-Meteo.com", "url": "https://open-meteo.com/"}
       ],
       "lastUpdatedDate": "2026-06-05T04:50:40Z"
     }
@@ -75,7 +75,11 @@ def build_snapshot():
             {"title": "Temperature", "formattedValue": temperature},
             percent("Chance of rain", chance_of_rain),
             percent("Humidity", current["relative_humidity_2m"]),
-            {"title": "Weather data", "formattedValue": "Open-Meteo.com"},
+            {
+                "title": "Weather data",
+                "formattedValue": "Open-Meteo.com",
+                "url": "https://open-meteo.com/",
+            },
         ],
         "lastUpdatedDate": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }

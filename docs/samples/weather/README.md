@@ -47,7 +47,7 @@ rm ~/Library/LaunchAgents/dev.runcat.weather-sample.plist
 - **Temperature** — the current temperature, rounded to the nearest degree. This is also what `metricsBarValue` carries into the Metrics Bar.
 - **Chance of rain** — the highest hourly precipitation probability in the 24-hour forecast. Precipitation also includes snow.
 - **Humidity** — the current relative humidity.
-- **Weather data** — the source of the data.
+- **Weather data** — the source of the data, linked to Open-Meteo with `url`.
 
 ## How it works
 
@@ -55,7 +55,7 @@ rm ~/Library/LaunchAgents/dev.runcat.weather-sample.plist
 
 Open-Meteo returns percentages from 0 to 100. The script divides them by 100 to get the `normalizedValue` for each progress bar.
 
-[Weather data by Open-Meteo.com](https://open-meteo.com/) is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The script rounds the temperature and picks the highest precipitation probability. Open-Meteo requires attribution, so keep the `Weather data` row on the card. See its [licence](https://open-meteo.com/en/licence) and [terms](https://open-meteo.com/en/terms), which also list the request limits.
+[Weather data by Open-Meteo.com](https://open-meteo.com/) is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The script rounds the temperature and picks the highest precipitation probability. Open-Meteo requires attribution with a link, so keep the `Weather data` row and its `url` on the card. See its [licence](https://open-meteo.com/en/licence) and [terms](https://open-meteo.com/en/terms), which also list the request limits.
 
 ## Customizing the output
 
