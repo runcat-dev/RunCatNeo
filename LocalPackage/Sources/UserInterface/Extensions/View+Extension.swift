@@ -30,11 +30,11 @@ extension View {
     }
 
     @ContentBuilder
-    func labelStyle(isReady: Bool) -> some View {
-        if isReady {
-            labelStyle(.iconOnly)
-        } else {
+    func labelStyle(showsTitle: Bool) -> some View {
+        if showsTitle {
             labelStyle(.titleAndIcon)
+        } else {
+            labelStyle(.iconOnly)
         }
     }
 }
