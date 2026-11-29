@@ -71,8 +71,9 @@ struct CustomMetricsSourceRowView: View {
                         return .handled
                     })
                 if isErrorDetected {
-                    Text("errorDetected", bundle: .module)
-                        .foregroundStyle(Color.yellow)
+                    WarningCaptionLabel {
+                        Text("errorDetected", bundle: .module)
+                    }
                 }
             }
         }

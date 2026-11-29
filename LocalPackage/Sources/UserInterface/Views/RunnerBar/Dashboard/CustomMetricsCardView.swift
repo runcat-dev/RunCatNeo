@@ -71,9 +71,15 @@ struct CustomMetricsCardView: View {
                             LineGraphView(values: lineGraphValues)
                         }
                     }
-                    Text("lastUpdated:\(lastUpdatedDetail)", bundle: .module)
-                        .font(.caption)
-                        .foregroundStyle(isFailed ? Color.red : Color.secondary)
+                    if isFailed {
+                        WarningCaptionLabel {
+                            Text("lastUpdated:\(lastUpdatedDetail)", bundle: .module)
+                        }
+                    } else {
+                        Text("lastUpdated:\(lastUpdatedDetail)", bundle: .module)
+                            .font(.caption)
+                            .foregroundStyle(Color.secondary)
+                    }
                 }
                 .padding(.leading, 12)
             }
