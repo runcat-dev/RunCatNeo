@@ -38,6 +38,10 @@ public final class RunnerBar: Composable {
     public var isTemplate: Bool
     public let action: (Action) async -> Void
 
+    public var appName: String {
+        appStateClient.withLock(\.name)
+    }
+
     public var isReady: Bool {
         eventBridge != nil
     }
