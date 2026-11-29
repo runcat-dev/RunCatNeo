@@ -71,12 +71,13 @@ CPU、メモリ、ストレージ、バッテリー、ネットワーク。気�
 :::
 
 :::warp custom-metrics-description
-CPU だけでなく、RunCat Neo は自分で用意した JSON ファイルを監視し、カードとして表示できます。ファイルが変化した瞬間に更新されます。RunCat Neo 自身はファイルの変更イベントに反応するだけで、ファイルを定期的に読みにいくことも、ネットワーク通信を行うこともありません。Claude Code の使用状況、GPU 温度、ビットコインの価格、GitHub のコントリビューションなど、ファイルに書き出せるものは何でも表示できます。
+CPU だけでなく、RunCat Neo は自分で用意した JSON ファイルを監視し、カードとして表示できます。ファイルが変化した瞬間に更新されます。RunCat Neo 自身はファイルの変更イベントに反応するだけで、ファイルを定期的に読みにいくことも、ネットワーク通信を行うこともありません。Claude Code の使用状況、GPU 温度、天気、GitHub のコントリビューションなど、ファイルに書き出せるものは何でも表示できます。
 
 - [JSON スキーマリファレンス](https://github.com/runcat-dev/RunCatNeo/blob/main/docs/CustomMetricsSchema.md)
 - [Claude Code statusLine サンプル](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/claude-code)
 - [Codex hook サンプル](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/codex)
-- [ビットコイン価格サンプル](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/bitcoin)
+- [天気サンプル](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/weather)
+- [GPU サンプル](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/gpu)
 
 :::
 
