@@ -21,13 +21,13 @@
 import SwiftUI
 
 extension GraphicsContext {
-    mutating func drawBlackImage(origin: CGPoint, size: CGSize, @ViewBuilder image: () -> Image) {
+    mutating func drawBlackImage(origin: CGPoint, size: CGSize, @ContentBuilder image: () -> Image) {
         var resolvedImage = resolve(image())
         resolvedImage.shading = .color(.black)
         draw(resolvedImage, in: CGRect(origin: origin, size: size))
     }
 
-    mutating func drawBlackText(origin: CGPoint, size: CGSize, @ViewBuilder text: () -> Text) {
+    mutating func drawBlackText(origin: CGPoint, size: CGSize, @ContentBuilder text: () -> Text) {
         var resolvedText = resolve(text())
         resolvedText.shading = .color(.black)
         draw(resolvedText, in: CGRect(origin: origin, size: size))
