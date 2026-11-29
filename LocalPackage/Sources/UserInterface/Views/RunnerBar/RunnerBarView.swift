@@ -54,7 +54,7 @@ struct RunnerBarView: View {
         } icon: {
             Image(nsImage: iconImage)
         }
-        .labelStyle(showsTitle: !store.isReady)
+        .labelStyle(.titleVisibility(showsTitle: !store.isReady))
         .task {
             guard !store.isReady,
                   let statusBarButton = NSApp.statusBarButton(withTitle: "\0"),
