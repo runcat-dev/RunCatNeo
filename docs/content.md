@@ -70,12 +70,13 @@ You can check the metrics you're interested in on the dashboard, which can be op
 :::
 
 :::warp custom-metrics-description
-Beyond CPU, RunCat Neo can watch a JSON file you maintain and render it as a card — refreshed the moment the file changes. RunCat Neo itself simply reacts to file-system events: it never polls the file and never touches the network. Track Claude Code usage, GPU temperature, a Bitcoin price, GitHub contributions — anything you can write to a file.
+Beyond CPU, RunCat Neo can watch a JSON file you maintain and render it as a card — refreshed the moment the file changes. RunCat Neo itself simply reacts to file-system events: it never polls the file and never touches the network. Track Claude Code usage, GPU temperature, the weather, GitHub contributions — anything you can write to a file.
 
 - [JSON schema reference](https://github.com/runcat-dev/RunCatNeo/blob/main/docs/CustomMetricsSchema.md)
 - [Claude Code statusLine sample](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/claude-code)
 - [Codex hook sample](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/codex)
-- [Bitcoin price sample](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/bitcoin)
+- [Weather sample](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/weather)
+- [GPU sample](https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/gpu)
 
 :::
 

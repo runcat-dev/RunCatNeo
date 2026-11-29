@@ -57,9 +57,9 @@ The values above are illustrative — `title`, `symbol`, and the metric labels a
 |--------------------|----------------|----------|-------------|
 | `title`            | string         | yes      | Row label. The row is rendered as `title: formattedValue`. |
 | `formattedValue`   | string         | yes      | The completed display string. Include any units, currency symbols, or suffixes (e.g. `"5.4%"`, `"$3.21"`, `"42 days"`). |
-| `url`              | string         | no       | An `https` URL. When present, `formattedValue` becomes a link to it. |
+| `url`              | string         | no       | An `https` URL. When present, `formattedValue` becomes a link to it. Requires RunCat Neo 1.2 or later. |
 | `normalizedValue`  | number         | no       | A value between 0 and 1. When present, a horizontal progress bar is drawn under the row. Cannot be combined with `normalizedValues`. |
-| `normalizedValues` | array<number\> | no       | Values between 0 and 1, drawn left to right as a line graph under the row. Up to 60 values are drawn; values after the 60th are ignored. Cannot be combined with `normalizedValue`. |
+| `normalizedValues` | array<number\> | no       | Values between 0 and 1, drawn left to right as a line graph under the row. Up to 60 values are drawn; values after the 60th are ignored. Cannot be combined with `normalizedValue`. Requires RunCat Neo 1.2 or later. |
 
 When neither `normalizedValue` nor `normalizedValues` is present, only the `title: formattedValue` text is shown. A metric that contains both is invalid, and the whole file fails to load.
 
@@ -105,7 +105,7 @@ See `docs/samples/` for working scripts:
 
 - `docs/samples/claude-code/` — Claude Code statusLine integration that writes model, context-window, and rate-limit rows.
 - `docs/samples/codex/` — Codex lifecycle hook that writes model, context-window, and rate-limit rows.
-- `docs/samples/bitcoin/` — launchd-scheduled shell script that shows the current Bitcoin price in USD via the CoinGecko public API.
-- `docs/samples/gpu/` — long-running launchd-managed Python script that shows Apple Silicon GPU utilization and memory usage from the IOKit registry.
+- `docs/samples/weather/` — launchd-scheduled Python script that shows the temperature, chance of rain, and humidity via the Open-Meteo API.
+- `docs/samples/gpu/` — long-running launchd-managed Python script that shows Apple Silicon GPU utilization as a line graph, and memory usage, from the IOKit registry.
 
-Want to share an integration? Open a PR adding a sibling directory under `docs/samples/`.
+Want to share an integration? Open a PR adding a sibling directory under `docs/samples/`. Follow the README structure of the existing samples.
