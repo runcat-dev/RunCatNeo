@@ -28,13 +28,4 @@ extension View {
         false
 #endif
     }
-
-    @ContentBuilder
-    func labelStyle(showsTitle: Bool) -> some View {
-        if showsTitle {
-            labelStyle(.titleAndIcon)
-        } else {
-            labelStyle(.iconOnly)
-        }
-    }
 }
