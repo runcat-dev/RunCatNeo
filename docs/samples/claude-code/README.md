@@ -8,6 +8,7 @@ Claude Code (statusLine) → runcat-statusline.py → runcat-usage.json → RunC
 
 ## Requirements
 
+- RunCat Neo 1.0 or later.
 - Claude Code.
 - `python3`, which ships with the Xcode Command Line Tools.
 

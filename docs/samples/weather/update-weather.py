@@ -43,7 +43,7 @@ def fetch_forecast():
             "longitude": LONGITUDE,
             "current": "temperature_2m,relative_humidity_2m",
             "hourly": "precipitation_probability",
-            "forecast_hours": 24,
+            "forecast_hours": 25,
         }
     )
     request = urllib.request.Request(
@@ -51,6 +51,21 @@ def fetch_forecast():
     )
     with urllib.request.urlopen(request, timeout=15) as response:
         return json.load(response)
+
+
+def current_value(forecast, key):
+    value = forecast["current"].get(key)
+    if value is None:
+        raise RuntimeError(f"the response has no {key!r} value")
+    return value
+
+
+def highest_precipitation_probability(forecast):
+    """Skip the first value: each one covers the hour before its timestamp."""
+    probabilities = forecast["hourly"]["precipitation_probability"][1:]
+    if not probabilities or None in probabilities:
+        raise RuntimeError("the response has missing 'precipitation_probability' values")
+    return max(probabilities)
 
 
 def percent(title, value):
@@ -63,9 +78,7 @@ def percent(title, value):
 
 def build_snapshot():
     forecast = fetch_forecast()
-    current = forecast["current"]
-    temperature = f"{round(current['temperature_2m'])}°C"
-    chance_of_rain = max(forecast["hourly"]["precipitation_probability"])
+    temperature = f"{round(current_value(forecast, 'temperature_2m'))}°C"
 
     return {
         "title": "Weather",
@@ -73,8 +86,8 @@ def build_snapshot():
         "metricsBarValue": temperature,
         "metrics": [
             {"title": "Temperature", "formattedValue": temperature},
-            percent("Chance of rain", chance_of_rain),
-            percent("Humidity", current["relative_humidity_2m"]),
+            percent("Chance of rain", highest_precipitation_probability(forecast)),
+            percent("Humidity", current_value(forecast, "relative_humidity_2m")),
             {
                 "title": "Weather data",
                 "formattedValue": "Open-Meteo.com",

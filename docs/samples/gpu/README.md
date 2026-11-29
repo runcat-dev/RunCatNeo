@@ -8,6 +8,7 @@ ioreg (IOKit registry) → runcat-gpu.py → gpu.json → RunCat Neo
 
 ## Requirements
 
+- RunCat Neo 1.2 or later, which is required for the line graph.
 - Apple Silicon (M series). Intel Macs expose different accelerator classes and are not supported by this sample.
 - `python3`, which ships with the Xcode Command Line Tools.
 

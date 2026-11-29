@@ -8,6 +8,7 @@ Codex (Stop hook + session transcript) → runcat-hook.py → runcat-usage.json 
 
 ## Requirements
 
+- RunCat Neo 1.0 or later.
 - Codex with lifecycle hooks enabled.
 - Sessions that report account rate limits. Other sessions, such as API-key or local-model sessions, can create the first snapshot but cannot update an existing one.
 - `python3`, which ships with the Xcode Command Line Tools.

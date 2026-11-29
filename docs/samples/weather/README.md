@@ -8,6 +8,7 @@ Open-Meteo API → update-weather.py → weather.json → RunCat Neo
 
 ## Requirements
 
+- RunCat Neo 1.2 or later, which is required for the attribution link.
 - `python3`, which ships with the Xcode Command Line Tools.
 - Non-commercial use, as defined in Open-Meteo's [terms](https://open-meteo.com/en/terms).
 
@@ -45,13 +46,15 @@ rm ~/Library/LaunchAgents/dev.runcat.weather-sample.plist
 ## What it displays
 
 - **Temperature** — the current temperature, rounded to the nearest degree. This is also what `metricsBarValue` carries into the Metrics Bar.
-- **Chance of rain** — the highest hourly precipitation probability in the 24-hour forecast. Precipitation also includes snow.
+- **Chance of rain** — the highest hourly precipitation probability for 24 hours, starting with the current hour. Precipitation also includes snow.
 - **Humidity** — the current relative humidity.
 - **Weather data** — the source of the data, linked to Open-Meteo with `url`.
 
 ## How it works
 
-`launchd` runs the script at the interval set by `StartInterval`. Each run fetches all the values in one request, writes one snapshot through a temporary file so RunCat Neo never reads a partial one, and exits. If a request fails, the script leaves the last snapshot in place.
+`launchd` runs the script at the interval set by `StartInterval`. Each run fetches all the values in one request, writes one snapshot through a temporary file so RunCat Neo never reads a partial one, and exits. If a request fails or a value is missing, the script leaves the last snapshot in place.
+
+Each precipitation probability covers the hour before its timestamp, so the first value is for an hour that has already passed. The script requests 25 values and skips the first one.
 
 Open-Meteo returns percentages from 0 to 100. The script divides them by 100 to get the `normalizedValue` for each progress bar.
 
@@ -68,6 +71,7 @@ For the LaunchAgent, set `RUNCAT_OUT_FILE` under `EnvironmentVariables` in the p
 ## Troubleshooting
 
 - File never appears → run the script by hand (step 2). Errors print to stderr.
+- `the response has …` → Open-Meteo did not return a value the script needs. Run it again later. If the error continues, check that the coordinates are correct.
 - `HTTP Error 429` → Open-Meteo's request limit was reached. Wait before trying again.
 - `CERTIFICATE_VERIFY_FAILED` → your `python3` cannot find its root certificates. Try `/usr/bin/python3 ~/.runcat/update-weather.py`.
 - File exists but stops updating → check the agent is loaded: `launchctl print gui/$(id -u)/dev.runcat.weather-sample`. If it is, run the script by hand (step 2) to see the error, since the LaunchAgent does not keep stderr.
