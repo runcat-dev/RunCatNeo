@@ -105,7 +105,7 @@ See `docs/samples/` for working scripts:
 
 - `docs/samples/claude-code/` — Claude Code statusLine integration that writes model, context-window, and rate-limit rows.
 - `docs/samples/codex/` — Codex lifecycle hook that writes model, context-window, and rate-limit rows.
-- `docs/samples/weather/` — launchd-scheduled Python script that shows the temperature, chance of rain, and humidity via the Open-Meteo API.
 - `docs/samples/gpu/` — long-running launchd-managed Python script that shows Apple Silicon GPU utilization as a line graph, and memory usage, from the IOKit registry.
+- `docs/samples/weather/` — launchd-scheduled Python script that shows the temperature, chance of rain, and humidity via the Open-Meteo API.
 
 Want to share an integration? Open a PR adding a sibling directory under `docs/samples/`. Follow the README structure of the existing samples.

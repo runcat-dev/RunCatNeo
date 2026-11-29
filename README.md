@@ -59,8 +59,8 @@ The samples below are references for building your own Custom Metrics. Give the 
 - [JSON schema](docs/CustomMetricsSchema.md)
 - [Claude Code statusLine sample](docs/samples/claude-code/)
 - [Codex integration sample](docs/samples/codex/)
-- [Weather sample](docs/samples/weather/)
 - [GPU sample](docs/samples/gpu/)
+- [Weather sample](docs/samples/weather/)
 
 ## Custom Runners
 
