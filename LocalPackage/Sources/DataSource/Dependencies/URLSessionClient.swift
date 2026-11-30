@@ -23,16 +23,15 @@ import Foundation
 public struct URLSessionClient: DependencyClient {
     public var data: @Sendable (URL) async throws -> (Data, URLResponse)
 
-    private static let session: URLSession = {
+    public static let liveValue = {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.waitsForConnectivity = true
         configuration.timeoutIntervalForResource = 60
-        return URLSession(configuration: configuration)
+        let session = URLSession(configuration: configuration)
+        return Self(
+            data: { try await session.data(from: $0) }
+        )
     }()
-
-    public static let liveValue = Self(
-        data: { try await session.data(from: $0) }
-    )
 
     public static let testValue = Self(
         data: { _ in throw URLError(.unknown) }
