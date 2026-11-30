@@ -21,6 +21,7 @@
 import Logging
 
 public enum ErrorEvent {
+    case checkingRunnerAnnouncementFailed(any Error)
     case donationFailed(any Error)
     case importingCustomMetricsSourceFailed(any Error)
     case importingFrameImagesFailed(any Error)
@@ -29,6 +30,8 @@ public enum ErrorEvent {
 
     public var message: Logger.Message {
         switch self {
+        case .checkingRunnerAnnouncementFailed:
+            "Failed checking runner announcement."
         case .donationFailed:
             "Donation failed."
         case .importingCustomMetricsSourceFailed:
@@ -44,7 +47,8 @@ public enum ErrorEvent {
 
     public var metadata: Logger.Metadata? {
         switch self {
-        case let .donationFailed(error),
+        case let .checkingRunnerAnnouncementFailed(error),
+            let .donationFailed(error),
             let .importingCustomMetricsSourceFailed(error),
             let .importingFrameImagesFailed(error),
             let .importingSymbolImageFailed(error),

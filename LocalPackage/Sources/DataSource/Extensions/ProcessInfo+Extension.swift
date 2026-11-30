@@ -45,6 +45,14 @@ extension ProcessInfo {
 #endif
     }
 
+    public static var alwaysShowsRunnerAnnouncement: Bool {
+#if DEBUG
+        Self.processInfo.arguments.contains("AlwaysShowRunnerAnnouncement")
+#else
+        false
+#endif
+    }
+
     public static var isPreview: Bool {
 #if DEBUG
         Self.processInfo.arguments.contains("IsPreview")

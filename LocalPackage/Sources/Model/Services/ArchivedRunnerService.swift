@@ -43,7 +43,7 @@ struct ArchivedRunnerService {
         var entries = try ZIPReader(bytes: [UInt8](dataClient.read(url))).entries()
         guard let metadataData = entries.removeValue(forKey: ArchivedRunner.metadataEntryName),
               let metadata = try? JSONDecoder().decode(RunnerMetadata.self, from: metadataData),
-              let runnerName = languageCode.flatMap({ metadata.displayName[$0] }) ?? metadata.displayName["en"] else {
+              let runnerName = metadata.localizedDisplayName(languageCode: languageCode) else {
             throw RCNError.customRunner(.invalidRunnerArchive)
         }
         let frameImages = try sortedFrameDataList(in: entries).map(makeFrameImage(from:))

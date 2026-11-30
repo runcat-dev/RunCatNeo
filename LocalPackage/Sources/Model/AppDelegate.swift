@@ -38,6 +38,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         let systemInfoObserverClient = appDependencies.systemInfoObserverClient
         let customMetricsService = CustomMetricsService(appDependencies)
         let systemMetricsService = SystemMetricsService(appDependencies)
+        let runnerAnnouncementService = RunnerAnnouncementService(appDependencies)
         let runnerService = RunnerService(appDependencies)
         Task {
             await withTaskGroup { group in
@@ -53,6 +54,15 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
                     for await _ in publisher.values {
                         customMetricsService.startMonitoring()
                         systemMetricsService.startMonitoring()
+                    }
+                }
+                group.addTask {
+                    let languageCode = Bundle.main.preferredLocalizations.first
+                    let publisher = nsWorkspaceClient.publisher(NSWorkspace.didWakeNotification)
+                        .map { _ in () }
+                        .prepend(())
+                    for await _ in publisher.bufferedValues() {
+                        await runnerAnnouncementService.checkForAnnouncement(languageCode: languageCode)
                     }
                 }
                 group.addTask {

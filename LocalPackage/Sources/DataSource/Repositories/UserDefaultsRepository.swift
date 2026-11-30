@@ -109,6 +109,21 @@ public struct UserDefaultsRepository: Sendable {
         }
     }
 
+    public var notifiesNewRunners: Bool {
+        get { userDefaultsClient.bool(.notifiesNewRunners) }
+        nonmutating set { userDefaultsClient.set(newValue, .notifiesNewRunners) }
+    }
+
+    public var latestKnownRunnerReleasedDate: Date? {
+        get {
+            let timeInterval = userDefaultsClient.double(.latestKnownRunnerReleasedDate)
+            return timeInterval == .zero ? nil : Date(timeIntervalSince1970: timeInterval)
+        }
+        nonmutating set {
+            userDefaultsClient.set(newValue?.timeIntervalSince1970, .latestKnownRunnerReleasedDate)
+        }
+    }
+
     public init(_ userDefaultsClient: UserDefaultsClient) {
         self.userDefaultsClient = userDefaultsClient
         if ProcessInfo.needsResetUserDefaults {
@@ -120,6 +135,7 @@ public struct UserDefaultsRepository: Sendable {
             .isFlippedHorizontally: false,
             .usesAccentColor: false,
             .updateInterval: UpdateInterval.default.rawValue,
+            .notifiesNewRunners: true,
         ])
         if ProcessInfo.needsShowAllData {
             showAllData()

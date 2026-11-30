@@ -73,6 +73,10 @@
             argument = "DirectDistribution"
             isEnabled = "NO">
          </CommandLineArgument>
+         <CommandLineArgument
+            argument = "AlwaysShowRunnerAnnouncement"
+            isEnabled = "NO">
+         </CommandLineArgument>
       </CommandLineArguments>
       <StoreKitConfigurationFileReference
          identifier = "../../RunCatNeo/RunCatNeo.storekit">

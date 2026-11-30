@@ -47,6 +47,18 @@ extension URL {
         return url.appending(queryItems: [URLQueryItem(name: "lang", value: languageCode)])
     }
 
+    static var runnerGalleryManifest: URL {
+        runnerGallery(languageCode: nil).appending(path: "runners/manifest.json")
+    }
+
+    static func runnerGalleryMetadata(id: String) -> URL {
+        runnerGallery(languageCode: nil).appending(path: "runners/\(id)/metadata.json")
+    }
+
+    static func runnerGalleryPreview(id: String) -> URL {
+        runnerGallery(languageCode: nil).appending(path: "runners/\(id)/preview.png")
+    }
+
     public static let termsOfService = URL(
         string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
     )!

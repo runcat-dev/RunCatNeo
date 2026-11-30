@@ -25,7 +25,11 @@ Personal information includes your name, physical address, social numbers, email
 
 Some purchase services, such as the purchase of additional functions, may use credit card information of the user for settlement. This settlement information is stored on the side of the settlement platform managed by a third party, and the developer will not acquire payment information.
 
-### 2.2. Other information
+### 2.2. Checking for new runners
+
+While notifications about new runners are turned on, RunCat Neo retrieves information from Runner Gallery through GitHub Pages. When it does so, information such as your IP address is sent to GitHub. The developer does not collect this information. You can turn off these notifications in the settings.
+
+### 2.3. Other information
 
 The developer does not collect and use any other personal information through RunCat Neo. Please use RunCat Neo with confidence.
 

@@ -22,6 +22,32 @@ extension Data {
         precondition(CGImageDestinationFinalize(destination))
         return data as Data
     }
+
+    static func animatedPNG(durations: [Double]) -> Data {
+        let data = NSMutableData()
+        let destination = CGImageDestinationCreateWithData(
+            data,
+            UTType.png.identifier as CFString,
+            durations.count,
+            nil
+        )!
+        for (index, duration) in durations.enumerated() {
+            let context = CGContext(
+                data: nil,
+                width: 10,
+                height: 36,
+                bitsPerComponent: 8,
+                bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )!
+            context.fill(CGRect(x: index, y: 0, width: 1, height: 36))
+            let properties = [kCGImagePropertyPNGDictionary: [kCGImagePropertyAPNGDelayTime: duration]]
+            CGImageDestinationAddImage(destination, context.makeImage()!, properties as CFDictionary)
+        }
+        precondition(CGImageDestinationFinalize(destination))
+        return data as Data
+    }
 }
 
 struct ZIPFixtureEntry {
