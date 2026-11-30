@@ -30,15 +30,15 @@ public final class RunnerAnnouncementNotice: Composable {
     private let logService: LogService
     private let runnerAnnouncementService: RunnerAnnouncementService
 
-    @ObservationIgnored private var task: Task<Void, Never>?
-
-    public var runnerPreviews: [GalleryRunnerPreview]
+    public var runners: [GalleryRunner]
+    public var isVisible: Bool
     public var suppressesNotifications: Bool
     public let action: (Action) async -> Void
 
     public init(
         _ appDependencies: AppDependencies,
-        runnerPreviews: [GalleryRunnerPreview] = [],
+        runners: [GalleryRunner] = [],
+        isVisible: Bool = false,
         suppressesNotifications: Bool? = nil,
         action: @escaping (Action) async -> Void = { _ in }
     ) {
@@ -47,7 +47,8 @@ public final class RunnerAnnouncementNotice: Composable {
         self.userDefaultsRepository = .init(appDependencies.userDefaultsClient)
         self.logService = .init(appDependencies)
         self.runnerAnnouncementService = .init(appDependencies)
-        self.runnerPreviews = runnerPreviews
+        self.runners = runners
+        self.isVisible = isVisible
         self.suppressesNotifications = suppressesNotifications ?? !userDefaultsRepository.notifiesNewRunners
         self.action = action
     }
@@ -56,18 +57,12 @@ public final class RunnerAnnouncementNotice: Composable {
         switch action {
         case let .viewAppeared(screenName):
             logService.notice(.screenView(name: screenName))
-            update(runners: appStateClient.withLock(\.runnerAnnouncements.latestValue) ?? [])
-            task?.cancel()
-            task = Task.immediate { [weak self, appStateClient] in
-                let stream = appStateClient.withLock(\.runnerAnnouncements.stream)
-                for await value in stream {
-                    self?.update(runners: value)
-                }
-            }
+            runners = appStateClient.withLock(\.runnerAnnouncements.latestValue) ?? []
+            suppressesNotifications = !userDefaultsRepository.notifiesNewRunners
+            isVisible = true
 
         case .viewDisappeared:
-            task?.cancel()
-            task = nil
+            isVisible = false
 
         case let .suppressNotificationsToggleSwitched(isOn):
             suppressesNotifications = isOn
@@ -77,12 +72,6 @@ public final class RunnerAnnouncementNotice: Composable {
             _ = nsWorkspaceClient.open(URL.runnerGallery)
             dismissWindow(id: .runnerAnnouncement)
         }
-    }
-
-    private func update(runners: [GalleryRunner]) {
-        suppressesNotifications = !userDefaultsRepository.notifiesNewRunners
-        guard runners != runnerPreviews.map(\.runner) else { return }
-        runnerPreviews = runners.map { GalleryRunnerPreview(runner: $0) }
     }
 
     public enum Action: Sendable {

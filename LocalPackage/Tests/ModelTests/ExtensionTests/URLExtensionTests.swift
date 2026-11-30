@@ -25,12 +25,10 @@ struct URLExtensionTests {
         #expect(
             [
                 URL.runnerGalleryManifest,
-                URL.runnerGalleryMetadata(id: "sushi"),
-                URL.runnerGalleryPreview(id: "sushi"),
+                URL.runnerGalleryArchive(id: "sushi"),
             ].map(\.absoluteString) == [
                 "https://runcat-dev.github.io/RunnerGallery/runners/manifest.json",
-                "https://runcat-dev.github.io/RunnerGallery/runners/sushi/metadata.json",
-                "https://runcat-dev.github.io/RunnerGallery/runners/sushi/preview.png",
+                "https://runcat-dev.github.io/RunnerGallery/runners/sushi/sushi.zip",
             ]
         )
     }

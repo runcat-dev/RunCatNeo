@@ -36,8 +36,8 @@ struct RunnerAnnouncementView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 12) {
-                ForEach(store.runnerPreviews) { runnerPreview in
-                    GalleryRunnerView(store: runnerPreview)
+                ForEach(store.runners) { runner in
+                    GalleryRunnerView(runner: runner, isAnimating: store.isVisible)
                 }
             }
             Button {

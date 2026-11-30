@@ -18,29 +18,30 @@
  limitations under the License.
  */
 
+import DataSource
 import Model
 import SwiftUI
 
 struct GalleryRunnerView: View {
-    @StateObject var store: GalleryRunnerPreview
+    var runner: GalleryRunner
+    var isAnimating: Bool
 
     var body: some View {
         HStack(spacing: 16) {
             Group {
-                if let currentFrame = store.currentFrame {
-                    Image(decorative: currentFrame.cgImage, scale: 1.0)
-                        .renderingMode(store.runner.isTemplate ? .template : .original)
-                        .resizable()
-                        .scaledToFit()
+                if isAnimating {
+                    TimelineView(.periodic(from: .now, by: GalleryRunner.frameInterval)) { context in
+                        frameView(runner.frameImage(at: context.date))
+                    }
                 } else {
-                    Color.clear
+                    frameView(runner.frameImages.first)
                 }
             }
             .frame(width: 100, height: 36)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: store.runner.displayName)
+                Text(verbatim: runner.displayName)
                     .fontWeight(.semibold)
-                Text("by\(store.runner.author)", bundle: .module)
+                Text("by\(runner.author)", bundle: .module)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -49,15 +50,15 @@ struct GalleryRunnerView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
-        .task {
-            await store.send(.viewAppeared)
-        }
-        .onDisappear {
-            Task {
-                await store.send(.viewDisappeared)
-            }
+    }
+
+    @ContentBuilder
+    private func frameView(_ frameImage: FrameImage?) -> some View {
+        if let frameImage {
+            Image(decorative: frameImage.cgImage, scale: 1.0)
+                .renderingMode(runner.isTemplate ? .template : .original)
+                .resizable()
+                .scaledToFit()
         }
     }
 }
-
-extension GalleryRunnerPreview: ObservableObject {}

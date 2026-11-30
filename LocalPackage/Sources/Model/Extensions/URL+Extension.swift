@@ -51,12 +51,8 @@ extension URL {
         runnerGallery(languageCode: nil).appending(path: "runners/manifest.json")
     }
 
-    static func runnerGalleryMetadata(id: String) -> URL {
-        runnerGallery(languageCode: nil).appending(path: "runners/\(id)/metadata.json")
-    }
-
-    static func runnerGalleryPreview(id: String) -> URL {
-        runnerGallery(languageCode: nil).appending(path: "runners/\(id)/preview.png")
+    static func runnerGalleryArchive(id: String) -> URL {
+        runnerGallery(languageCode: nil).appending(path: "runners/\(id)/\(id).zip")
     }
 
     public static let termsOfService = URL(

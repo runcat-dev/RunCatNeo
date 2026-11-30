@@ -20,13 +20,13 @@
 
 import DataSource
 import Foundation
-import ImageIO
 
 struct RunnerAnnouncementService {
     private let appStateClient: AppStateClient
     private let dateClient: DateClient
     private let urlSessionClient: URLSessionClient
     private let userDefaultsRepository: UserDefaultsRepository
+    private let archivedRunnerService: ArchivedRunnerService
     private let logService: LogService
 
     init(_ appDependencies: AppDependencies) {
@@ -34,6 +34,7 @@ struct RunnerAnnouncementService {
         self.dateClient = appDependencies.dateClient
         self.urlSessionClient = appDependencies.urlSessionClient
         self.userDefaultsRepository = .init(appDependencies.userDefaultsClient)
+        self.archivedRunnerService = .init(appDependencies)
         self.logService = .init(appDependencies)
     }
 
@@ -44,7 +45,7 @@ struct RunnerAnnouncementService {
         userDefaultsRepository.notifiesNewRunners = isOn
     }
 
-    func checkForAnnouncement(languageCode: String?) async {
+    func checkForAnnouncement() async {
         let alwaysShowsAnnouncement = ProcessInfo.alwaysShowsRunnerAnnouncement
         guard alwaysShowsAnnouncement || userDefaultsRepository.notifiesNewRunners else { return }
         let storedReleasedDate = userDefaultsRepository.latestKnownRunnerReleasedDate
@@ -58,7 +59,7 @@ struct RunnerAnnouncementService {
                 .sorted { ($1.releasedDate, $0.id) < ($0.releasedDate, $1.id) }
             guard let newestItem = newItems.first else { return }
             let ids = newItems.prefix(GalleryRunner.maxAnnouncementCount).map(\.id)
-            let runners = try await fetchRunners(ids: ids, languageCode: languageCode)
+            let runners = try await fetchRunners(ids: ids)
             if !alwaysShowsAnnouncement {
                 guard userDefaultsRepository.notifiesNewRunners,
                       userDefaultsRepository.latestKnownRunnerReleasedDate == latestKnownReleasedDate else {
@@ -78,11 +79,11 @@ struct RunnerAnnouncementService {
         return try await decoder.decode(RunnerGalleryManifest.self, from: fetchData(from: .runnerGalleryManifest))
     }
 
-    private func fetchRunners(ids: [String], languageCode: String?) async throws -> [GalleryRunner] {
+    private func fetchRunners(ids: [String]) async throws -> [GalleryRunner] {
         try await withThrowingTaskGroup(of: GalleryRunner.self) { group in
             for id in ids {
                 group.addTask {
-                    try await fetchRunner(id: id, languageCode: languageCode)
+                    try await fetchRunner(id: id)
                 }
             }
             let runners = try await group.reduce(into: [String: GalleryRunner]()) { $0[$1.id] = $1 }
@@ -90,19 +91,17 @@ struct RunnerAnnouncementService {
         }
     }
 
-    private func fetchRunner(id: String, languageCode: String?) async throws -> GalleryRunner {
-        let metadataData = try await fetchData(from: .runnerGalleryMetadata(id: id))
-        let metadata = try JSONDecoder().decode(RunnerMetadata.self, from: metadataData)
-        guard let displayName = metadata.localizedDisplayName(languageCode: languageCode) else {
-            throw URLError(.cannotParseResponse)
-        }
-        let previewData = try? await fetchData(from: .runnerGalleryPreview(id: id))
+    private func fetchRunner(id: String) async throws -> GalleryRunner {
+        let archivedRunner = try await archivedRunnerService.unarchive(
+            fetchData(from: .runnerGalleryArchive(id: id)),
+            languageCode: appStateClient.withLock(\.languageCode)
+        )
         return GalleryRunner(
             id: id,
-            displayName: displayName,
-            author: metadata.author,
-            isTemplate: metadata.type.isTemplate,
-            previewFrames: previewData.map(makePreviewFrames(from:)) ?? []
+            displayName: archivedRunner.runnerName,
+            author: archivedRunner.author,
+            isTemplate: archivedRunner.isTemplate,
+            frameImages: archivedRunner.frameImages
         )
     }
 
@@ -112,20 +111,5 @@ struct RunnerAnnouncementService {
             throw URLError(.badServerResponse)
         }
         return data
-    }
-
-    private func makePreviewFrames(from data: Data) -> [PreviewFrame] {
-        guard let imageSource = CGImageSourceCreateWithData(data as CFData, nil) else { return [] }
-        return (0 ..< CGImageSourceGetCount(imageSource)).compactMap { index in
-            guard let cgImage = CGImageSourceCreateImageAtIndex(imageSource, index, nil) else { return nil }
-            return PreviewFrame(cgImage: cgImage, duration: frameDuration(at: index, in: imageSource))
-        }
-    }
-
-    private func frameDuration(at index: Int, in imageSource: CGImageSource) -> Double {
-        let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, index, nil) as? [CFString: Any]
-        let pngProperties = properties?[kCGImagePropertyPNGDictionary] as? [CFString: Any]
-        let delayTime = pngProperties?[kCGImagePropertyAPNGUnclampedDelayTime] as? Double
-        return max(delayTime ?? .zero, PreviewFrame.minDuration)
     }
 }

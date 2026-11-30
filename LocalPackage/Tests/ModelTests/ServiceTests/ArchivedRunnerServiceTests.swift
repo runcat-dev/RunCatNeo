@@ -39,6 +39,7 @@ struct ArchivedRunnerServiceTests {
         let sut = archivedRunnerService(reading: try Data(contentsOf: URL.fixture(name: "bird", fileExtension: "zip")))
         let archivedRunner = try sut.unarchive(from: archiveURL, languageCode: languageCode)
         #expect(archivedRunner.runnerName == runnerName)
+        #expect(!archivedRunner.author.isEmpty)
         #expect(archivedRunner.isTemplate)
         #expect(archivedRunner.frameImages.map(\.cgImage.width) == [32, 32, 32, 32, 32])
     }

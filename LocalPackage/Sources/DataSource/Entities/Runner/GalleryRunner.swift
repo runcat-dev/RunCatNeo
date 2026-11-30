@@ -20,24 +20,25 @@
 
 public struct GalleryRunner: Sendable, Equatable, Identifiable {
     public static let maxAnnouncementCount = 5
+    public static let frameInterval = 0.1
 
     public var id: String
     public var displayName: String
     public var author: String
     public var isTemplate: Bool
-    public var previewFrames: [PreviewFrame]
+    public var frameImages: [FrameImage]
 
     public init(
         id: String,
         displayName: String,
         author: String,
         isTemplate: Bool,
-        previewFrames: [PreviewFrame]
+        frameImages: [FrameImage]
     ) {
         self.id = id
         self.displayName = displayName
         self.author = author
         self.isTemplate = isTemplate
-        self.previewFrames = previewFrames
+        self.frameImages = frameImages
     }
 }

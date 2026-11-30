@@ -7,19 +7,19 @@ import Testing
 
 struct RunnerAnnouncementNoticeTests {
     @MainActor @Test
-    func send_viewAppeared_loads_latest_runners_and_observes_stream_until_viewDisappeared() async {
+    func send_viewAppeared_loads_latest_runners_each_time() async {
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())
         appState.withLock { $0.runnerAnnouncements.send([.dummy(id: "sushi")]) }
         let sut = RunnerAnnouncementNotice(.testDependencies(appStateClient: .testDependency(appState)))
         await sut.send(.viewAppeared("RunnerAnnouncementNoticeTests"))
-        #expect(sut.runnerPreviews.map(\.runner.id) == ["sushi"])
-        appState.withLock { $0.runnerAnnouncements.send([.dummy(id: "bird"), .dummy(id: "fox")]) }
-        await waitUntil { sut.runnerPreviews.count == 2 }
-        #expect(sut.runnerPreviews.map(\.runner.id) == ["bird", "fox"])
+        #expect(sut.runners.map(\.id) == ["sushi"])
+        #expect(sut.isVisible)
         await sut.send(.viewDisappeared)
-        appState.withLock { $0.runnerAnnouncements.send([.dummy(id: "deer")]) }
-        try? await Task.sleep(for: .milliseconds(100))
-        #expect(sut.runnerPreviews.map(\.runner.id) == ["bird", "fox"])
+        #expect(!sut.isVisible)
+        appState.withLock { $0.runnerAnnouncements.send([.dummy(id: "bird"), .dummy(id: "fox")]) }
+        await sut.send(.viewAppeared("RunnerAnnouncementNoticeTests"))
+        #expect(sut.runners.map(\.id) == ["bird", "fox"])
+        #expect(sut.isVisible)
     }
 
     @MainActor @Test
@@ -32,7 +32,6 @@ struct RunnerAnnouncementNoticeTests {
         )
         await sut.send(.viewAppeared("RunnerAnnouncementNoticeTests"))
         #expect(!sut.suppressesNotifications)
-        await sut.send(.viewDisappeared)
     }
 
     @MainActor @Test(arguments: [

@@ -25,11 +25,13 @@ public struct ArchivedRunner: Sendable {
     public static let metadataEntryName = "metadata.json"
 
     public var runnerName: String
+    public var author: String
     public var isTemplate: Bool
     public var frameImages: [FrameImage]
 
-    public init(runnerName: String, isTemplate: Bool, frameImages: [FrameImage]) {
+    public init(runnerName: String, author: String, isTemplate: Bool, frameImages: [FrameImage]) {
         self.runnerName = runnerName
+        self.author = author
         self.isTemplate = isTemplate
         self.frameImages = frameImages
     }

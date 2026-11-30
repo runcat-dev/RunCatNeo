@@ -1,6 +1,6 @@
 /*
- PreviewFrame.swift
- DataSource
+ GalleryRunner+Extension.swift
+ Model
 
  Created by Takuto Nakamura on 2026/12/01.
  Copyright 2026 Kyome22 (Takuto Nakamura)
@@ -18,16 +18,13 @@
  limitations under the License.
  */
 
-import CoreGraphics
+import DataSource
+import Foundation
 
-public struct PreviewFrame: Sendable, Equatable {
-    public static let minDuration = 0.02
-
-    public var cgImage: CGImage
-    public var duration: Double
-
-    public init(cgImage: CGImage, duration: Double) {
-        self.cgImage = cgImage
-        self.duration = duration
+extension GalleryRunner {
+    public func frameImage(at date: Date) -> FrameImage? {
+        guard !frameImages.isEmpty else { return nil }
+        let frameNumber = Int((date.timeIntervalSinceReferenceDate / Self.frameInterval).rounded())
+        return frameImages[frameNumber % frameImages.count]
     }
 }
