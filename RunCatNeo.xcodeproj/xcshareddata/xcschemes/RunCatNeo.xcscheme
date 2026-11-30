@@ -73,6 +73,11 @@
             isEnabled = "NO">
          </EnvironmentVariable>
          <EnvironmentVariable
+            key = "ALWAYS_SHOW_ONBOARDING"
+            value = "YES"
+            isEnabled = "NO">
+         </EnvironmentVariable>
+         <EnvironmentVariable
             key = "DIRECT_DISTRIBUTION"
             value = "YES"
             isEnabled = "NO">

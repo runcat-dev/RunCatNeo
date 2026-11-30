@@ -52,4 +52,12 @@ extension ProcessInfo {
         false
 #endif
     }
+
+    public static var alwaysShowsOnboarding: Bool {
+#if DEBUG
+        Self.processInfo.environment["ALWAYS_SHOW_ONBOARDING"] == "YES"
+#else
+        false
+#endif
+    }
 }

@@ -19,6 +19,7 @@
  */
 
 import DataSource
+import Foundation
 
 public struct OnboardingService {
     private let deviceModelClient: DeviceModelClient
@@ -30,6 +31,9 @@ public struct OnboardingService {
     }
 
     public func needsOnboarding() -> Bool {
-        deviceModelClient.current()?.displayCutout != nil && !userDefaultsRepository.hasShownOnboarding
+        if ProcessInfo.alwaysShowsOnboarding {
+            return true
+        }
+        return deviceModelClient.current()?.displayCutout != nil && !userDefaultsRepository.hasShownOnboarding
     }
 }
