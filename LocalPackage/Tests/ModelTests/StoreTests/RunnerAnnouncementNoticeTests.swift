@@ -37,7 +37,7 @@ struct RunnerAnnouncementNoticeTests {
 
     @MainActor @Test(arguments: [
         (true, ["set: NOTIFIES_NEW_RUNNERS = false"]),
-        (false, ["set: LATEST_KNOWN_RUNNER_RELEASED_DATE = 1000.0", "set: NOTIFIES_NEW_RUNNERS = true"]),
+        (false, ["set: LATEST_KNOWN_RUNNER_RELEASED_DATE = 1970-01-01 00:16:40 +0000", "set: NOTIFIES_NEW_RUNNERS = true"]),
     ])
     func send_suppressNotificationsToggleSwitched_persists_setting(isOn: Bool, expectedCalls: [String]) async {
         let callStack = AllocatedUnfairLock<[String]>(initialState: [])

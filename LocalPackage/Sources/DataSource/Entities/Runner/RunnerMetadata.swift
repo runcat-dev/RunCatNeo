@@ -19,7 +19,7 @@
  */
 
 public struct RunnerMetadata: Decodable, Sendable {
-    public var author: String?
+    public var author: String
     public var displayName: [String: String]
     public var type: RenderingMode
 }

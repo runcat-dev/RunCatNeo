@@ -115,13 +115,8 @@ public struct UserDefaultsRepository: Sendable {
     }
 
     public var latestKnownRunnerReleasedDate: Date? {
-        get {
-            let timeInterval = userDefaultsClient.double(.latestKnownRunnerReleasedDate)
-            return timeInterval == .zero ? nil : Date(timeIntervalSince1970: timeInterval)
-        }
-        nonmutating set {
-            userDefaultsClient.set(newValue?.timeIntervalSince1970, .latestKnownRunnerReleasedDate)
-        }
+        get { userDefaultsClient.object(.latestKnownRunnerReleasedDate) as? Date }
+        nonmutating set { userDefaultsClient.set(newValue, .latestKnownRunnerReleasedDate) }
     }
 
     public init(_ userDefaultsClient: UserDefaultsClient) {

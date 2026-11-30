@@ -1,5 +1,5 @@
 /*
- AnnouncedRunnerPreview.swift
+ GalleryRunnerPreview.swift
  Model
 
  Created by Takuto Nakamura on 2026/12/01.
@@ -22,15 +22,15 @@ import DataSource
 import Observation
 
 @MainActor @Observable
-public final class AnnouncedRunnerPreview: Composable, Identifiable {
+public final class GalleryRunnerPreview: Composable, Identifiable {
     @ObservationIgnored private var task: Task<Void, Never>?
 
-    public let runner: AnnouncedRunner
+    public let runner: GalleryRunner
     public var currentFrame: PreviewFrame?
     public let action: (Action) async -> Void
 
     public init(
-        runner: AnnouncedRunner,
+        runner: GalleryRunner,
         currentFrame: PreviewFrame? = nil,
         action: @escaping (Action) async -> Void = { _ in }
     ) {

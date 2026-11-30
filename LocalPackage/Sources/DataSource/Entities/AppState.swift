@@ -31,7 +31,7 @@ public struct AppState: Sendable {
     public var customMetricsReconcileObserver: Task<Void, Never>?
     public var customMetricsObservers = [UUID: Task<Void, Never>]()
     public var customMetricsConfigurationChanges = AsyncStreamBundle<Void>()
-    public var runnerAnnouncements = AsyncStreamBundle<[AnnouncedRunner]>()
+    public var runnerAnnouncements = AsyncStreamBundle<[GalleryRunner]>()
     public var runnerBundleLists = AsyncStreamBundle<[RunnerBundle]>()
     public var runnerBundles = AsyncStreamBundle<RunnerBundle>()
     public var runnerSpeeds = AsyncStreamBundle<Float>()

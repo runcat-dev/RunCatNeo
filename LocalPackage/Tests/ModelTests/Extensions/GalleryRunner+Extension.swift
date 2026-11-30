@@ -2,9 +2,9 @@ import CoreGraphics
 
 @testable import DataSource
 
-extension AnnouncedRunner {
-    static func dummy(id: String = "sushi", previewFrames: [PreviewFrame] = []) -> AnnouncedRunner {
-        AnnouncedRunner(
+extension GalleryRunner {
+    static func dummy(id: String = "sushi", previewFrames: [PreviewFrame] = []) -> GalleryRunner {
+        GalleryRunner(
             id: id,
             displayName: id,
             author: "Tester",

@@ -32,13 +32,13 @@ public final class RunnerAnnouncementNotice: Composable {
 
     @ObservationIgnored private var task: Task<Void, Never>?
 
-    public var runnerPreviews: [AnnouncedRunnerPreview]
+    public var runnerPreviews: [GalleryRunnerPreview]
     public var suppressesNotifications: Bool
     public let action: (Action) async -> Void
 
     public init(
         _ appDependencies: AppDependencies,
-        runnerPreviews: [AnnouncedRunnerPreview] = [],
+        runnerPreviews: [GalleryRunnerPreview] = [],
         suppressesNotifications: Bool? = nil,
         action: @escaping (Action) async -> Void = { _ in }
     ) {
@@ -79,10 +79,10 @@ public final class RunnerAnnouncementNotice: Composable {
         }
     }
 
-    private func update(runners: [AnnouncedRunner]) {
+    private func update(runners: [GalleryRunner]) {
         suppressesNotifications = !userDefaultsRepository.notifiesNewRunners
         guard runners != runnerPreviews.map(\.runner) else { return }
-        runnerPreviews = runners.map { AnnouncedRunnerPreview(runner: $0) }
+        runnerPreviews = runners.map { GalleryRunnerPreview(runner: $0) }
     }
 
     public enum Action: Sendable {

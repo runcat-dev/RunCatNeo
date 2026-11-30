@@ -71,7 +71,7 @@ struct GeneralSettingsTests {
     }
 
     @MainActor @Test(arguments: [
-        (true, ["set: LATEST_KNOWN_RUNNER_RELEASED_DATE = 1000.0", "set: NOTIFIES_NEW_RUNNERS = true"]),
+        (true, ["set: LATEST_KNOWN_RUNNER_RELEASED_DATE = 1970-01-01 00:16:40 +0000", "set: NOTIFIES_NEW_RUNNERS = true"]),
         (false, ["set: NOTIFIES_NEW_RUNNERS = false"]),
     ])
     func send_notifyNewRunnersToggleSwitched_persists_setting(isOn: Bool, expectedCalls: [String]) async {

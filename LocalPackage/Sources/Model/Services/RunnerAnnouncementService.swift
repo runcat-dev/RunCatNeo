@@ -57,7 +57,7 @@ struct RunnerAnnouncementService {
                 .filter { $0.releasedDate > latestKnownReleasedDate }
                 .sorted { ($1.releasedDate, $0.id) < ($0.releasedDate, $1.id) }
             guard let newestItem = newItems.first else { return }
-            let ids = newItems.prefix(AnnouncedRunner.maxCount).map(\.id)
+            let ids = newItems.prefix(GalleryRunner.maxAnnouncementCount).map(\.id)
             let runners = try await fetchRunners(ids: ids, languageCode: languageCode)
             if !alwaysShowsAnnouncement {
                 guard userDefaultsRepository.notifiesNewRunners,
@@ -78,26 +78,26 @@ struct RunnerAnnouncementService {
         return try await decoder.decode(RunnerGalleryManifest.self, from: fetchData(from: .runnerGalleryManifest))
     }
 
-    private func fetchRunners(ids: [String], languageCode: String?) async throws -> [AnnouncedRunner] {
-        try await withThrowingTaskGroup(of: AnnouncedRunner.self) { group in
+    private func fetchRunners(ids: [String], languageCode: String?) async throws -> [GalleryRunner] {
+        try await withThrowingTaskGroup(of: GalleryRunner.self) { group in
             for id in ids {
                 group.addTask {
                     try await fetchRunner(id: id, languageCode: languageCode)
                 }
             }
-            let runners = try await group.reduce(into: [String: AnnouncedRunner]()) { $0[$1.id] = $1 }
+            let runners = try await group.reduce(into: [String: GalleryRunner]()) { $0[$1.id] = $1 }
             return ids.compactMap { runners[$0] }
         }
     }
 
-    private func fetchRunner(id: String, languageCode: String?) async throws -> AnnouncedRunner {
+    private func fetchRunner(id: String, languageCode: String?) async throws -> GalleryRunner {
         let metadataData = try await fetchData(from: .runnerGalleryMetadata(id: id))
         let metadata = try JSONDecoder().decode(RunnerMetadata.self, from: metadataData)
         guard let displayName = metadata.localizedDisplayName(languageCode: languageCode) else {
             throw URLError(.cannotParseResponse)
         }
         let previewData = try? await fetchData(from: .runnerGalleryPreview(id: id))
-        return AnnouncedRunner(
+        return GalleryRunner(
             id: id,
             displayName: displayName,
             author: metadata.author,

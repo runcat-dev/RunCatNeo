@@ -1,5 +1,5 @@
 /*
- AnnouncedRunnerView.swift
+ GalleryRunnerView.swift
  UserInterface
 
  Created by Takuto Nakamura on 2026/12/01.
@@ -21,8 +21,8 @@
 import Model
 import SwiftUI
 
-struct AnnouncedRunnerView: View {
-    @StateObject var store: AnnouncedRunnerPreview
+struct GalleryRunnerView: View {
+    @StateObject var store: GalleryRunnerPreview
 
     var body: some View {
         HStack(spacing: 16) {
@@ -40,11 +40,9 @@ struct AnnouncedRunnerView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: store.runner.displayName)
                     .fontWeight(.semibold)
-                if let author = store.runner.author {
-                    Text("by\(author)", bundle: .module)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+                Text("by\(store.runner.author)", bundle: .module)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
             .lineLimit(1)
             .truncationMode(.tail)
@@ -62,4 +60,4 @@ struct AnnouncedRunnerView: View {
     }
 }
 
-extension AnnouncedRunnerPreview: ObservableObject {}
+extension GalleryRunnerPreview: ObservableObject {}

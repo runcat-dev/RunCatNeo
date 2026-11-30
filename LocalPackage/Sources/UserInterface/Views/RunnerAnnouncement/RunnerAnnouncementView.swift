@@ -37,7 +37,7 @@ struct RunnerAnnouncementView: View {
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(store.runnerPreviews) { runnerPreview in
-                    AnnouncedRunnerView(store: runnerPreview)
+                    GalleryRunnerView(store: runnerPreview)
                 }
             }
             Button {

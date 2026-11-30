@@ -1,5 +1,5 @@
 /*
- AnnouncedRunner.swift
+ GalleryRunner.swift
  DataSource
 
  Created by Takuto Nakamura on 2026/12/01.
@@ -18,19 +18,19 @@
  limitations under the License.
  */
 
-public struct AnnouncedRunner: Sendable, Equatable, Identifiable {
-    public static let maxCount = 5
+public struct GalleryRunner: Sendable, Equatable, Identifiable {
+    public static let maxAnnouncementCount = 5
 
     public var id: String
     public var displayName: String
-    public var author: String?
+    public var author: String
     public var isTemplate: Bool
     public var previewFrames: [PreviewFrame]
 
     public init(
         id: String,
         displayName: String,
-        author: String?,
+        author: String,
         isTemplate: Bool,
         previewFrames: [PreviewFrame]
     ) {

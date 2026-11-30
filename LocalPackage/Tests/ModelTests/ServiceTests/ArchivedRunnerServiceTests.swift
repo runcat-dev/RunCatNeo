@@ -44,16 +44,6 @@ struct ArchivedRunnerServiceTests {
     }
 
     @Test
-    func unarchive_reads_metadata_without_author() throws {
-        let metadata = Data(#"{"displayName": {"en": "Tester"}, "type": "color"}"#.utf8)
-        let archive = Data.zipArchive(
-            [ZIPFixtureEntry(name: "metadata.json", contents: metadata)] + frameEntries(widths: [30])
-        )
-        let archivedRunner = try archivedRunnerService(reading: archive).unarchive(from: archiveURL, languageCode: "en")
-        #expect(archivedRunner.runnerName == "Tester")
-    }
-
-    @Test
     func unarchive_sorts_frames_in_localized_standard_order() throws {
         let widths = Array(10 ... 21)
         let archive = Data.zipArchive([metadataEntry(type: "color")] + frameEntries(widths: widths).reversed())

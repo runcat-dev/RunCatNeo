@@ -11,16 +11,16 @@ struct RunnerAnnouncementServiceTests {
         let gallery = Gallery(notifiesNewRunners: false)
         await gallery.sut.checkForAnnouncement(languageCode: "en")
         #expect(gallery.requestedPaths.withLock(\.self).isEmpty)
-        #expect(gallery.latestKnownTime.withLock(\.self) == Gallery.baseTime)
+        #expect(gallery.latestKnownDate.withLock(\.self) == Gallery.baseDate)
         #expect(gallery.announcedRunners == nil)
     }
 
     @Test
     func checkForAnnouncement_stores_current_date_without_request_on_first_check() async {
-        let gallery = Gallery(latestKnownTime: .zero)
+        let gallery = Gallery(latestKnownDate: nil)
         await gallery.sut.checkForAnnouncement(languageCode: "en")
         #expect(gallery.requestedPaths.withLock(\.self).isEmpty)
-        #expect(gallery.latestKnownTime.withLock(\.self) == Gallery.currentTime)
+        #expect(gallery.latestKnownDate.withLock(\.self) == Gallery.currentDate)
         #expect(gallery.announcedRunners == nil)
     }
 
@@ -29,7 +29,7 @@ struct RunnerAnnouncementServiceTests {
         let gallery = Gallery(releasedTimes: ["old": -1, "same": 0])
         await gallery.sut.checkForAnnouncement(languageCode: "en")
         #expect(gallery.requestedPaths.withLock(\.self) == ["manifest.json"])
-        #expect(gallery.latestKnownTime.withLock(\.self) == Gallery.baseTime)
+        #expect(gallery.latestKnownDate.withLock(\.self) == Gallery.baseDate)
         #expect(gallery.announcedRunners == nil)
     }
 
@@ -38,7 +38,7 @@ struct RunnerAnnouncementServiceTests {
         let gallery = Gallery(releasedTimes: ["old": -1, "a": 10, "c": 20, "b": 20])
         await gallery.sut.checkForAnnouncement(languageCode: "en")
         #expect(gallery.announcedRunners?.map(\.id) == ["b", "c", "a"])
-        #expect(gallery.latestKnownTime.withLock(\.self) == Gallery.baseTime + 20)
+        #expect(gallery.latestKnownDate.withLock(\.self) == Gallery.baseDate.addingTimeInterval(20))
     }
 
     @Test
@@ -59,7 +59,7 @@ struct RunnerAnnouncementServiceTests {
     ) async {
         let gallery = Gallery(releasedTimes: ["a": 1])
         await gallery.sut.checkForAnnouncement(languageCode: languageCode)
-        #expect(gallery.announcedRunners == [AnnouncedRunner(
+        #expect(gallery.announcedRunners == [GalleryRunner(
             id: "a",
             displayName: displayName,
             author: "Tester",
@@ -91,7 +91,8 @@ struct RunnerAnnouncementServiceTests {
         ("manifest.json", 200, #"{"runners": [{"id": "a", "releasedDate": "2030-01-01T00:00:00Z"}, {"id": "b"}]}"#),
         ("b/metadata.json", 404, nil),
         ("b/metadata.json", 200, "broken"),
-        ("b/metadata.json", 200, #"{"displayName": {}, "type": "color"}"#),
+        ("b/metadata.json", 200, #"{"author": "Tester", "displayName": {}, "type": "color"}"#),
+        ("b/metadata.json", 200, #"{"displayName": {"en": "Tester"}, "type": "color"}"#),
     ] as [(String, Int, String?)])
     func checkForAnnouncement_keeps_date_and_retries_after_failure(
         path: String,
@@ -102,7 +103,7 @@ struct RunnerAnnouncementServiceTests {
         let validResponse = gallery.responses.withLock { $0[path] }
         gallery.setResponse(path, statusCode: statusCode, data: body.map { Data($0.utf8) } ?? validResponse?.data ?? Data())
         await gallery.sut.checkForAnnouncement(languageCode: "en")
-        #expect(gallery.latestKnownTime.withLock(\.self) == Gallery.baseTime)
+        #expect(gallery.latestKnownDate.withLock(\.self) == Gallery.baseDate)
         #expect(gallery.announcedRunners == nil)
         gallery.responses.withLock { $0[path] = validResponse }
         await gallery.sut.checkForAnnouncement(languageCode: "en")
@@ -116,7 +117,7 @@ struct RunnerAnnouncementServiceTests {
             $0 = { gallery.sut.updateNotifiesNewRunners(false) }
         }
         await gallery.sut.checkForAnnouncement(languageCode: "en")
-        #expect(gallery.latestKnownTime.withLock(\.self) == Gallery.baseTime)
+        #expect(gallery.latestKnownDate.withLock(\.self) == Gallery.baseDate)
         #expect(gallery.announcedRunners == nil)
     }
 
@@ -130,7 +131,7 @@ struct RunnerAnnouncementServiceTests {
             }
         }
         await gallery.sut.checkForAnnouncement(languageCode: "en")
-        #expect(gallery.latestKnownTime.withLock(\.self) == Gallery.currentTime)
+        #expect(gallery.latestKnownDate.withLock(\.self) == Gallery.currentDate)
         #expect(gallery.announcedRunners == nil)
     }
 
@@ -139,23 +140,23 @@ struct RunnerAnnouncementServiceTests {
         let gallery = Gallery(notifiesNewRunners: false, releasedTimes: ["a": 1])
         gallery.sut.updateNotifiesNewRunners(true)
         await gallery.sut.checkForAnnouncement(languageCode: "en")
-        #expect(gallery.latestKnownTime.withLock(\.self) == Gallery.currentTime)
+        #expect(gallery.latestKnownDate.withLock(\.self) == Gallery.currentDate)
         #expect(gallery.announcedRunners == nil)
     }
 }
 
 private struct Gallery {
-    static let baseTime = 1_800_000_000.0
-    static let currentTime = baseTime + 1000
+    static let baseDate = Date(timeIntervalSince1970: 1_800_000_000)
+    static let currentDate = baseDate.addingTimeInterval(1000)
 
     let appState = AllocatedUnfairLock<AppState>(initialState: .init())
     let notifiesNewRunners: AllocatedUnfairLock<Bool>
-    let latestKnownTime: AllocatedUnfairLock<Double>
+    let latestKnownDate: AllocatedUnfairLock<Date?>
     let responses: AllocatedUnfairLock<[String: Response]>
     let requestedPaths = AllocatedUnfairLock<[String]>(initialState: [])
     let requestHandler = AllocatedUnfairLock<(@Sendable () -> Void)?>(initialState: nil)
 
-    var announcedRunners: [AnnouncedRunner]? {
+    var announcedRunners: [GalleryRunner]? {
         appState.withLock(\.runnerAnnouncements.latestValue)
     }
 
@@ -163,7 +164,7 @@ private struct Gallery {
         RunnerAnnouncementService(.testDependencies(
             appStateClient: .testDependency(appState),
             dateClient: testDependency(of: DateClient.self) {
-                $0.now = { Date(timeIntervalSince1970: Self.currentTime) }
+                $0.now = { Self.currentDate }
             },
             urlSessionClient: testDependency(of: URLSessionClient.self) {
                 $0.data = { [requestedPaths, responses, requestHandler] url in
@@ -187,15 +188,15 @@ private struct Gallery {
                 $0.bool = { [notifiesNewRunners] key in
                     key == "NOTIFIES_NEW_RUNNERS" && notifiesNewRunners.withLock(\.self)
                 }
-                $0.double = { [latestKnownTime] key in
-                    key == "LATEST_KNOWN_RUNNER_RELEASED_DATE" ? latestKnownTime.withLock(\.self) : .zero
+                $0.object = { [latestKnownDate] key in
+                    key == "LATEST_KNOWN_RUNNER_RELEASED_DATE" ? latestKnownDate.withLock(\.self) : nil
                 }
-                $0.set = { [notifiesNewRunners, latestKnownTime] value, key in
+                $0.set = { [notifiesNewRunners, latestKnownDate] value, key in
                     if key == "NOTIFIES_NEW_RUNNERS", let isOn = value as? Bool {
                         notifiesNewRunners.withLock { $0 = isOn }
                     }
-                    if key == "LATEST_KNOWN_RUNNER_RELEASED_DATE", let time = value as? Double {
-                        latestKnownTime.withLock { $0 = time }
+                    if key == "LATEST_KNOWN_RUNNER_RELEASED_DATE", let date = value as? Date {
+                        latestKnownDate.withLock { $0 = date }
                     }
                 }
             }
@@ -204,13 +205,13 @@ private struct Gallery {
 
     init(
         notifiesNewRunners: Bool = true,
-        latestKnownTime: Double = baseTime,
+        latestKnownDate: Date? = baseDate,
         releasedTimes: [String: Double] = [:]
     ) {
         self.notifiesNewRunners = .init(initialState: notifiesNewRunners)
-        self.latestKnownTime = .init(initialState: latestKnownTime)
+        self.latestKnownDate = .init(initialState: latestKnownDate)
         let items = releasedTimes.map { id, time in
-            let releasedDate = Date(timeIntervalSince1970: Self.baseTime + time).formatted(.iso8601)
+            let releasedDate = Self.baseDate.addingTimeInterval(time).formatted(.iso8601)
             return #"{"id": "\#(id)", "releasedDate": "\#(releasedDate)"}"#
         }
         let manifest = Data(#"{"runners": [\#(items.joined(separator: ","))]}"#.utf8)
