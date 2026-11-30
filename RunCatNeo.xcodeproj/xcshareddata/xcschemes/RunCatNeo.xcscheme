@@ -56,24 +56,28 @@
             ReferencedContainer = "container:RunCatNeo.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
-      <CommandLineArguments>
-         <CommandLineArgument
-            argument = "ResetUserDefaults"
+      <EnvironmentVariables>
+         <EnvironmentVariable
+            key = "RESET_USER_DEFAULTS"
+            value = "YES"
             isEnabled = "NO">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "ShowAllData"
+         </EnvironmentVariable>
+         <EnvironmentVariable
+            key = "SHOW_ALL_DATA"
+            value = "YES"
             isEnabled = "NO">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "IsPreview"
+         </EnvironmentVariable>
+         <EnvironmentVariable
+            key = "IS_PREVIEW"
+            value = "YES"
             isEnabled = "NO">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "DirectDistribution"
+         </EnvironmentVariable>
+         <EnvironmentVariable
+            key = "DIRECT_DISTRIBUTION"
+            value = "YES"
             isEnabled = "NO">
-         </CommandLineArgument>
-      </CommandLineArguments>
+         </EnvironmentVariable>
+      </EnvironmentVariables>
       <StoreKitConfigurationFileReference
          identifier = "../../RunCatNeo/RunCatNeo.storekit">
       </StoreKitConfigurationFileReference>
