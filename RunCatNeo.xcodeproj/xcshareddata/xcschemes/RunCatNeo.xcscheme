@@ -58,6 +58,10 @@
       </BuildableProductRunnable>
       <CommandLineArguments>
          <CommandLineArgument
+            argument = "-NSTreatUnknownArgumentsAsOpen NO"
+            isEnabled = "YES">
+         </CommandLineArgument>
+         <CommandLineArgument
             argument = "ResetUserDefaults"
             isEnabled = "NO">
          </CommandLineArgument>
@@ -67,6 +71,10 @@
          </CommandLineArgument>
          <CommandLineArgument
             argument = "IsPreview"
+            isEnabled = "NO">
+         </CommandLineArgument>
+         <CommandLineArgument
+            argument = "AlwaysShowOnboarding"
             isEnabled = "NO">
          </CommandLineArgument>
          <CommandLineArgument
