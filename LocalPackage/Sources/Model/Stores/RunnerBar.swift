@@ -28,6 +28,7 @@ public final class RunnerBar: Composable {
     private let notificationCenterClient: NotificationCenterClient
     private let userDefaultsRepository: UserDefaultsRepository
     private let logService: LogService
+    private let onboardingService: OnboardingService
 
     @ObservationIgnored private var eventBridge: Action.EventBridge?
     @ObservationIgnored private var appearance: NSAppearance?
@@ -57,6 +58,7 @@ public final class RunnerBar: Composable {
         self.notificationCenterClient = appDependencies.notificationCenterClient
         self.userDefaultsRepository = .init(appDependencies.userDefaultsClient)
         self.logService = .init(appDependencies)
+        self.onboardingService = .init(appDependencies)
         self.icon = icon
         self.size = size
         self.isTemplate = isTemplate
@@ -101,6 +103,9 @@ public final class RunnerBar: Composable {
                         }
                     }
                 }
+            }
+            if onboardingService.needsOnboarding() {
+                eventBridge.openWindow(id: .onboarding)
             }
 
         case .viewDisappeared:
