@@ -28,14 +28,8 @@ struct GalleryRunnerView: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            Group {
-                if isAnimating {
-                    TimelineView(.periodic(from: .now, by: GalleryRunner.frameInterval)) { context in
-                        frameView(runner.frameImage(at: context.date))
-                    }
-                } else {
-                    frameView(runner.frameImages.first)
-                }
+            TimelineView(.animation(minimumInterval: GalleryRunner.frameInterval, paused: !isAnimating)) { context in
+                frameView(runner.frameImage(at: context.date))
             }
             .frame(width: 100, height: 36)
             VStack(alignment: .leading, spacing: 2) {
