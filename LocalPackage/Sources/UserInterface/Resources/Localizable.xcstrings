@@ -4451,7 +4451,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "RunCat Neoの新しいランナー"
+            "value" : "RunCat Neoの新着ランナー"
           }
         },
         "ko" : {
@@ -4687,61 +4687,61 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bei neuen Runnern in der Runner Gallery benachrichtigen"
+            "value" : "Über neue Runner benachrichtigen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notify me when new runners are added to Runner Gallery"
+            "value" : "Notify me about new runners"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notificarme cuando se añadan nuevos runners a la Runner Gallery"
+            "value" : "Notificarme sobre nuevos runners"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Me prévenir lorsque de nouveaux runners sont ajoutés à la Runner Gallery"
+            "value" : "Me prévenir des nouveaux runners"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Runner Galleryに新しいランナーが追加されたら通知"
+            "value" : "新着ランナーを通知"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Runner Gallery에 새로운 러너가 추가되면 알림"
+            "value" : "새로운 러너 알림"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Уведомлять о новых раннерах в Runner Gallery"
+            "value" : "Уведомлять о новых раннерах"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thông báo khi có runner mới trong Runner Gallery"
+            "value" : "Thông báo về runner mới"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Runner Gallery 新增跑者时通知"
+            "value" : "有新跑者时通知"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Runner Gallery 新增跑者時通知"
+            "value" : "有新跑者時通知"
           }
         }
       }
