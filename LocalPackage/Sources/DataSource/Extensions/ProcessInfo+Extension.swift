@@ -45,6 +45,14 @@ extension ProcessInfo {
 #endif
     }
 
+    public static var treatsAllRunnersAsNew: Bool {
+#if DEBUG
+        Self.processInfo.environment["TREAT_ALL_RUNNERS_AS_NEW"] == "YES"
+#else
+        false
+#endif
+    }
+
     public static var isPreview: Bool {
 #if DEBUG
         Self.processInfo.environment["IS_PREVIEW"] == "YES"

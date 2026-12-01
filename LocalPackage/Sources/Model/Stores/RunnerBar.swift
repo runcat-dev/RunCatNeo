@@ -89,6 +89,12 @@ public final class RunnerBar: Composable {
                         }
                     }
                     group.addImmediateTask {
+                        let stream = appStateClient.withLock(\.runnerAnnouncements.stream)
+                        for await _ in stream {
+                            self?.openRunnerAnnouncement()
+                        }
+                    }
+                    group.addImmediateTask {
                         let stream = appStateClient.withLock(\.runnerSpeeds.stream)
                         for await value in stream {
                             self?.update(runnerSpeed: value)
@@ -163,6 +169,10 @@ public final class RunnerBar: Composable {
         eventBridge?.setFrames(imageFrames, isTemplate)
     }
 
+    private func openRunnerAnnouncement() {
+        eventBridge?.openWindow(id: .runnerAnnouncement)
+    }
+
     private func update(runnerSpeed: Float) {
         eventBridge?.setSpeed(runnerSpeed)
     }
@@ -177,19 +187,22 @@ public final class RunnerBar: Composable {
             public var setFrames: @MainActor @Sendable ([NSImage], Bool) -> Void
             public var setColor: @MainActor @Sendable (CGColor, Bool) -> Void
             public var setSpeed: @MainActor @Sendable (Float) -> Void
+            public var openWindow: OpenWindowActionWrapper
 
             public init(
                 getBundleImage: @escaping @MainActor @Sendable (String) -> NSImage,
                 setSize: @escaping @MainActor @Sendable (CGSize) -> Void,
                 setFrames: @escaping @MainActor @Sendable ([NSImage], Bool) -> Void,
                 setColor: @escaping @MainActor @Sendable (CGColor, Bool) -> Void,
-                setSpeed: @escaping @MainActor @Sendable (Float) -> Void
+                setSpeed: @escaping @MainActor @Sendable (Float) -> Void,
+                openWindow: OpenWindowActionWrapper
             ) {
                 self.getBundleImage = getBundleImage
                 self.setSize = setSize
                 self.setFrames = setFrames
                 self.setColor = setColor
                 self.setSpeed = setSpeed
+                self.openWindow = openWindow
             }
         }
     }

@@ -23,6 +23,7 @@ import Foundation
 public struct AppState: Sendable {
     public var name: String
     public var version: String
+    public var languageCode: String?
     public var subscriptionGroupID: String
     public var isDirectDistribution: Bool
     public var hasAlreadyBootstrap: Bool
@@ -31,6 +32,7 @@ public struct AppState: Sendable {
     public var customMetricsReconcileObserver: Task<Void, Never>?
     public var customMetricsObservers = [UUID: Task<Void, Never>]()
     public var customMetricsConfigurationChanges = AsyncStreamBundle<Void>()
+    public var runnerAnnouncements = AsyncStreamBundle<[GalleryRunner]>()
     public var runnerBundleLists = AsyncStreamBundle<[RunnerBundle]>()
     public var runnerBundles = AsyncStreamBundle<RunnerBundle>()
     public var runnerSpeeds = AsyncStreamBundle<Float>()
@@ -38,12 +40,14 @@ public struct AppState: Sendable {
     init(
         name: String = "",
         version: String = "",
+        languageCode: String? = nil,
         subscriptionGroupID: String = "",
         isDirectDistribution: Bool = false,
         hasAlreadyBootstrap: Bool = false
     ) {
         self.name = name
         self.version = version
+        self.languageCode = languageCode
         self.subscriptionGroupID = subscriptionGroupID
         self.isDirectDistribution = isDirectDistribution
         self.hasAlreadyBootstrap = hasAlreadyBootstrap

@@ -40,14 +40,26 @@ struct ArchivedRunnerService {
         guard let fileSize = attributes[.size] as? Int, fileSize <= ArchivedRunner.maxFileSize else {
             throw RCNError.customRunner(.invalidRunnerArchive)
         }
-        var entries = try ZIPReader(bytes: [UInt8](dataClient.read(url))).entries()
+        return try unarchive(dataClient.read(url), languageCode: languageCode)
+    }
+
+    func unarchive(_ data: Data, languageCode: String?) throws -> ArchivedRunner {
+        guard data.count <= ArchivedRunner.maxFileSize else {
+            throw RCNError.customRunner(.invalidRunnerArchive)
+        }
+        var entries = try ZIPReader(bytes: [UInt8](data)).entries()
         guard let metadataData = entries.removeValue(forKey: ArchivedRunner.metadataEntryName),
               let metadata = try? JSONDecoder().decode(RunnerMetadata.self, from: metadataData),
               let runnerName = languageCode.flatMap({ metadata.displayName[$0] }) ?? metadata.displayName["en"] else {
             throw RCNError.customRunner(.invalidRunnerArchive)
         }
         let frameImages = try sortedFrameDataList(in: entries).map(makeFrameImage(from:))
-        return ArchivedRunner(runnerName: runnerName, isTemplate: metadata.type.isTemplate, frameImages: frameImages)
+        return ArchivedRunner(
+            runnerName: runnerName,
+            author: metadata.author,
+            isTemplate: metadata.type.isTemplate,
+            frameImages: frameImages
+        )
     }
 
     private func sortedFrameDataList(in frameEntries: [String: Data]) throws -> [Data] {

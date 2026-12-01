@@ -39,6 +39,7 @@ struct ArchivedRunnerServiceTests {
         let sut = archivedRunnerService(reading: try Data(contentsOf: URL.fixture(name: "bird", fileExtension: "zip")))
         let archivedRunner = try sut.unarchive(from: archiveURL, languageCode: languageCode)
         #expect(archivedRunner.runnerName == runnerName)
+        #expect(archivedRunner.author == "Takuto Nakamura (Kyome22)")
         #expect(archivedRunner.isTemplate)
         #expect(archivedRunner.frameImages.map(\.cgImage.width) == [32, 32, 32, 32, 32])
     }
@@ -84,6 +85,19 @@ struct ArchivedRunnerServiceTests {
         #expect(readCount.withLock(\.self) == 0)
     }
 
+    @Test
+    func unarchive_throws_invalidRunnerArchive_when_data_exceeds_size_limit() {
+        let skippedEntry = ZIPFixtureEntry(
+            name: "frames/",
+            contents: Data(count: ArchivedRunner.maxFileSize),
+            declaredUncompressedSize: 0
+        )
+        let archive = Data.zipArchive([skippedEntry, metadataEntry()] + frameEntries(widths: [30]))
+        #expect(throws: RCNError.customRunner(.invalidRunnerArchive)) {
+            try ArchivedRunnerService(.testDependencies()).unarchive(archive, languageCode: "en")
+        }
+    }
+
     @Test(arguments: [
         ("not a zip", Data("not a zip archive".utf8)),
         ("missing metadata", Data.zipArchive([
@@ -95,6 +109,13 @@ struct ArchivedRunnerServiceTests {
         ])),
         ("missing English name", Data.zipArchive([
             ZIPFixtureEntry(name: "metadata.json", contents: Data.runnerMetadata(displayName: #"{"ja": "テスター"}"#)),
+            ZIPFixtureEntry(name: "frames/tester-frame-0.png", contents: Data.image(width: 30, height: 36)),
+        ])),
+        ("missing author", Data.zipArchive([
+            ZIPFixtureEntry(
+                name: "metadata.json",
+                contents: Data(#"{"displayName": {"en": "Tester"}, "type": "color"}"#.utf8)
+            ),
             ZIPFixtureEntry(name: "frames/tester-frame-0.png", contents: Data.image(width: 30, height: 36)),
         ])),
         ("no frames", Data.zipArchive([

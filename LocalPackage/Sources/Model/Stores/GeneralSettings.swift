@@ -26,24 +26,29 @@ public final class GeneralSettings: Composable {
     private let launchAtLoginRepository: LaunchAtLoginRepository
     private let userDefaultsRepository: UserDefaultsRepository
     private let logService: LogService
+    private let runnerAnnouncementService: RunnerAnnouncementService
     private let systemMetricsService: SystemMetricsService
 
     public var updateInterval: UpdateInterval
     public var launchesAtLogin: Bool
+    public var notifiesNewRunners: Bool
     public let action: (Action) async -> Void
 
     public init(
         _ appDependencies: AppDependencies,
         updateInterval: UpdateInterval? = nil,
         launchesAtLogin: Bool? = nil,
+        notifiesNewRunners: Bool? = nil,
         action: @escaping (Action) async -> Void = { _ in }
     ) {
         self.launchAtLoginRepository = .init(appDependencies.smAppServiceClient)
         self.userDefaultsRepository = .init(appDependencies.userDefaultsClient)
         self.logService = .init(appDependencies)
+        self.runnerAnnouncementService = .init(appDependencies)
         self.systemMetricsService = .init(appDependencies)
         self.updateInterval = updateInterval ?? userDefaultsRepository.updateInterval
         self.launchesAtLogin = launchesAtLogin ?? launchAtLoginRepository.isEnabled
+        self.notifiesNewRunners = notifiesNewRunners ?? userDefaultsRepository.notifiesNewRunners
         self.action = action
     }
 
@@ -51,6 +56,7 @@ public final class GeneralSettings: Composable {
         switch action {
         case let .viewAppeared(screenName):
             logService.notice(.screenView(name: screenName))
+            notifiesNewRunners = userDefaultsRepository.notifiesNewRunners
 
         case let .updateIntervalPickerSelected(interval):
             updateInterval = interval
@@ -65,6 +71,10 @@ public final class GeneralSettings: Composable {
             case let .failure(.switchFailed(value)):
                 launchesAtLogin = value
             }
+
+        case let .notifyNewRunnersToggleSwitched(isOn):
+            notifiesNewRunners = isOn
+            runnerAnnouncementService.updateNotifiesNewRunners(isOn)
         }
     }
 
@@ -72,5 +82,6 @@ public final class GeneralSettings: Composable {
         case viewAppeared(String)
         case updateIntervalPickerSelected(UpdateInterval)
         case launchAtLoginToggleSwitched(Bool)
+        case notifyNewRunnersToggleSwitched(Bool)
     }
 }

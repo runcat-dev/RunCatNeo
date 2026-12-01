@@ -19,4 +19,17 @@ struct URLExtensionTests {
                 == "https://runcat-dev.github.io/RunnerGallery/"
         )
     }
+
+    @Test
+    func runnerGallery_resource_urls_point_to_published_files() {
+        #expect(
+            [
+                URL.runnerGalleryManifest,
+                URL.runnerGalleryArchive(id: "sushi"),
+            ].map(\.absoluteString) == [
+                "https://runcat-dev.github.io/RunnerGallery/runners/manifest.json",
+                "https://runcat-dev.github.io/RunnerGallery/runners/sushi/sushi.zip",
+            ]
+        )
+    }
 }

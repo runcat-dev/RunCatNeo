@@ -52,6 +52,16 @@ struct GeneralSettingsView: View {
             } header: {
                 Text("monitoring", bundle: .module)
             }
+            Section {
+                Toggle(isOn: Binding<Bool>(
+                    get: { store.notifiesNewRunners },
+                    asyncSet: { await store.send(.notifyNewRunnersToggleSwitched($0)) }
+                )) {
+                    Text("notifyNewRunners", bundle: .module)
+                }
+            } header: {
+                Text("notifications", bundle: .module)
+            }
         }
         .formStyle(.grouped)
         .task {
