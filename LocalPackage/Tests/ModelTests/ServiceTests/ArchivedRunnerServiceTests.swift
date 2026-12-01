@@ -39,7 +39,7 @@ struct ArchivedRunnerServiceTests {
         let sut = archivedRunnerService(reading: try Data(contentsOf: URL.fixture(name: "bird", fileExtension: "zip")))
         let archivedRunner = try sut.unarchive(from: archiveURL, languageCode: languageCode)
         #expect(archivedRunner.runnerName == runnerName)
-        #expect(!archivedRunner.author.isEmpty)
+        #expect(archivedRunner.author == "Takuto Nakamura (Kyome22)")
         #expect(archivedRunner.isTemplate)
         #expect(archivedRunner.frameImages.map(\.cgImage.width) == [32, 32, 32, 32, 32])
     }
@@ -96,6 +96,13 @@ struct ArchivedRunnerServiceTests {
         ])),
         ("missing English name", Data.zipArchive([
             ZIPFixtureEntry(name: "metadata.json", contents: Data.runnerMetadata(displayName: #"{"ja": "テスター"}"#)),
+            ZIPFixtureEntry(name: "frames/tester-frame-0.png", contents: Data.image(width: 30, height: 36)),
+        ])),
+        ("missing author", Data.zipArchive([
+            ZIPFixtureEntry(
+                name: "metadata.json",
+                contents: Data(#"{"displayName": {"en": "Tester"}, "type": "color"}"#.utf8)
+            ),
             ZIPFixtureEntry(name: "frames/tester-frame-0.png", contents: Data.image(width: 30, height: 36)),
         ])),
         ("no frames", Data.zipArchive([
