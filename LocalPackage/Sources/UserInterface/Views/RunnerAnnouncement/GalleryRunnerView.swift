@@ -47,7 +47,6 @@ struct GalleryRunnerView: View {
             }
             .lineLimit(1)
             .truncationMode(.tail)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
     }
