@@ -85,6 +85,19 @@ struct ArchivedRunnerServiceTests {
         #expect(readCount.withLock(\.self) == 0)
     }
 
+    @Test
+    func unarchive_throws_invalidRunnerArchive_when_data_exceeds_size_limit() {
+        let skippedEntry = ZIPFixtureEntry(
+            name: "frames/",
+            contents: Data(count: ArchivedRunner.maxFileSize),
+            declaredUncompressedSize: 0
+        )
+        let archive = Data.zipArchive([skippedEntry, metadataEntry()] + frameEntries(widths: [30]))
+        #expect(throws: RCNError.customRunner(.invalidRunnerArchive)) {
+            try ArchivedRunnerService(.testDependencies()).unarchive(archive, languageCode: "en")
+        }
+    }
+
     @Test(arguments: [
         ("not a zip", Data("not a zip archive".utf8)),
         ("missing metadata", Data.zipArchive([

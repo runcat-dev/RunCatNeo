@@ -44,6 +44,9 @@ struct ArchivedRunnerService {
     }
 
     func unarchive(_ data: Data, languageCode: String?) throws -> ArchivedRunner {
+        guard data.count <= ArchivedRunner.maxFileSize else {
+            throw RCNError.customRunner(.invalidRunnerArchive)
+        }
         var entries = try ZIPReader(bytes: [UInt8](data)).entries()
         guard let metadataData = entries.removeValue(forKey: ArchivedRunner.metadataEntryName),
               let metadata = try? JSONDecoder().decode(RunnerMetadata.self, from: metadataData),
