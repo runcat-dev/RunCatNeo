@@ -45,9 +45,9 @@ extension ProcessInfo {
 #endif
     }
 
-    public static var alwaysShowsRunnerAnnouncement: Bool {
+    public static var treatsAllRunnersAsNew: Bool {
 #if DEBUG
-        Self.processInfo.environment["ALWAYS_SHOW_RUNNER_ANNOUNCEMENT"] == "YES"
+        Self.processInfo.environment["TREAT_ALL_RUNNERS_AS_NEW"] == "YES"
 #else
         false
 #endif

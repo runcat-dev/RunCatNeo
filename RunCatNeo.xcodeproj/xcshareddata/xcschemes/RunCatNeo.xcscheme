@@ -78,7 +78,7 @@
             isEnabled = "NO">
          </EnvironmentVariable>
          <EnvironmentVariable
-            key = "ALWAYS_SHOW_RUNNER_ANNOUNCEMENT"
+            key = "TREAT_ALL_RUNNERS_AS_NEW"
             value = "YES"
             isEnabled = "NO">
          </EnvironmentVariable>

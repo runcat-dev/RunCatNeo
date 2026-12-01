@@ -46,10 +46,10 @@ struct RunnerAnnouncementService {
     }
 
     func checkForAnnouncement() async {
-        let alwaysShowsAnnouncement = ProcessInfo.alwaysShowsRunnerAnnouncement
-        guard alwaysShowsAnnouncement || userDefaultsRepository.notifiesNewRunners else { return }
+        guard userDefaultsRepository.notifiesNewRunners else { return }
+        let treatsAllRunnersAsNew = ProcessInfo.treatsAllRunnersAsNew
         let storedReleasedDate = userDefaultsRepository.latestKnownRunnerReleasedDate
-        guard let latestKnownReleasedDate = alwaysShowsAnnouncement ? .distantPast : storedReleasedDate else {
+        guard let latestKnownReleasedDate = treatsAllRunnersAsNew ? .distantPast : storedReleasedDate else {
             userDefaultsRepository.latestKnownRunnerReleasedDate = dateClient.now()
             return
         }
@@ -60,11 +60,9 @@ struct RunnerAnnouncementService {
             guard let newestItem = newItems.first else { return }
             let ids = newItems.prefix(GalleryRunner.maxAnnouncementCount).map(\.id)
             let runners = try await fetchRunners(ids: ids)
-            if !alwaysShowsAnnouncement {
-                guard userDefaultsRepository.notifiesNewRunners,
-                      userDefaultsRepository.latestKnownRunnerReleasedDate == latestKnownReleasedDate else {
-                    return
-                }
+            guard userDefaultsRepository.notifiesNewRunners else { return }
+            if !treatsAllRunnersAsNew {
+                guard userDefaultsRepository.latestKnownRunnerReleasedDate == latestKnownReleasedDate else { return }
                 userDefaultsRepository.latestKnownRunnerReleasedDate = newestItem.releasedDate
             }
             appStateClient.send(\.runnerAnnouncements, runners)
