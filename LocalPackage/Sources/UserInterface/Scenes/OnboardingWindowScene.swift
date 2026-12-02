@@ -32,6 +32,6 @@ public struct OnboardingWindowScene: Scene {
         }
         .windowResizability(.contentSize)
         .restorationBehavior(.disabled)
-        .defaultLaunchBehavior(OnboardingService(appDependencies).needsOnboarding() ? .presented : .suppressed)
+        .defaultLaunchBehavior(.suppressed)
     }
 }

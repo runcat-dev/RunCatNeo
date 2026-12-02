@@ -1,5 +1,6 @@
 import AllocatedUnfairLock
 import AppKit
+import DeviceModel
 import Testing
 
 @testable import DataSource
@@ -34,6 +35,35 @@ struct RunnerBarTests {
         let sut = RunnerBar(.testDependencies(appStateClient: .testDependency(appState)))
         appState.withLock { $0.name = "RunCat Neo" }
         #expect(sut.appName == "RunCat Neo")
+    }
+
+    @MainActor @Test
+    func send_viewAppeared_opens_onboarding_when_needed() async {
+        let callStack = AllocatedUnfairLock<[String]>(initialState: [])
+        let sut = RunnerBar(.testDependencies(
+            deviceModelClient: testDependency(of: DeviceModelClient.self) {
+                $0.current = { .Macintosh(.Mac15_6) }
+            }
+        ))
+        await sut.send(.viewAppeared("RunnerBarTests", makeEventBridge(recording: callStack)))
+        #expect(callStack.withLock(\.self) == ["openWindow: ONBOARDING"])
+        await sut.send(.viewDisappeared)
+    }
+
+    @MainActor @Test
+    func send_viewAppeared_does_not_open_onboarding_when_already_shown() async {
+        let callStack = AllocatedUnfairLock<[String]>(initialState: [])
+        let sut = RunnerBar(.testDependencies(
+            deviceModelClient: testDependency(of: DeviceModelClient.self) {
+                $0.current = { .Macintosh(.Mac15_6) }
+            },
+            userDefaultsClient: testDependency(of: UserDefaultsClient.self) {
+                $0.bool = { $0 == "HAS_SHOWN_ONBOARDING" }
+            }
+        ))
+        await sut.send(.viewAppeared("RunnerBarTests", makeEventBridge(recording: callStack)))
+        #expect(callStack.withLock(\.self).isEmpty)
+        await sut.send(.viewDisappeared)
     }
 
     @MainActor @Test
