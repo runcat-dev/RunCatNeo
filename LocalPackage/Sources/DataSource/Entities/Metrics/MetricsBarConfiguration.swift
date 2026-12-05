@@ -28,6 +28,7 @@ public struct MetricsBarConfiguration: Codable, Sendable, Equatable {
     public var showsStorage: Bool
     public var storageStyle: MetricsBarStorageStyle = .percentage
     public var showsBattery: Bool
+    public var batteryStyle: MetricsBarBatteryStyle = .percentage
     public var showsNetwork: Bool
     public var visibleCustomMetricsSourceIDs: Set<UUID>
 
@@ -60,6 +61,7 @@ extension MetricsBarConfiguration {
         showsStorage = try container.decode(Bool.self, forKey: .showsStorage)
         storageStyle = container.decode(MetricsBarStorageStyle.self, forKey: .storageStyle, default: .percentage)
         showsBattery = try container.decode(Bool.self, forKey: .showsBattery)
+        batteryStyle = container.decode(MetricsBarBatteryStyle.self, forKey: .batteryStyle, default: .percentage)
         showsNetwork = try container.decode(Bool.self, forKey: .showsNetwork)
         visibleCustomMetricsSourceIDs = try container.decode(Set<UUID>.self, forKey: .visibleCustomMetricsSourceIDs)
     }
