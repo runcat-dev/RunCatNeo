@@ -38,6 +38,45 @@ struct MetricsBarSettingsTests {
                 configuration.batteryStyle == .iconOnly
             }
         }
+
+        var hidingAction: MetricsBarSettings.Action {
+            switch self {
+            case .cpu:
+                .cpuStylePickerSelected(nil)
+            case .memory:
+                .memoryStylePickerSelected(nil)
+            case .storage:
+                .storageStylePickerSelected(nil)
+            case .battery:
+                .batteryStylePickerSelected(nil)
+            }
+        }
+
+        func isShown(in configuration: MetricsBarConfiguration) -> Bool {
+            switch self {
+            case .cpu:
+                configuration.showsCPU
+            case .memory:
+                configuration.showsMemory
+            case .storage:
+                configuration.showsStorage
+            case .battery:
+                configuration.showsBattery
+            }
+        }
+
+        static let configurationShowingAppliedStyles = MetricsBarConfiguration(
+            showsCPU: true,
+            cpuStyle: .circularGauge,
+            showsMemory: true,
+            memoryStyle: .linearGauge,
+            showsStorage: true,
+            storageStyle: .availableCapacity,
+            showsBattery: true,
+            batteryStyle: .iconOnly,
+            showsNetwork: false,
+            visibleCustomMetricsSourceIDs: []
+        )
     }
 
     private func makeSource(id: UUID, displayName: String = "Card") -> CustomMetricsSource {
@@ -183,29 +222,22 @@ struct MetricsBarSettingsTests {
         #expect(appState.withLock(\.systemMetricsConfigurationChanges.latestValue) != nil)
     }
 
-    @MainActor @Test
-    func send_cpuStylePickerSelected_nil_hides_cpu_and_keeps_style() async throws {
+    @MainActor @Test(arguments: StylePickerSelection.allCases)
+    func send_stylePickerSelected_nil_hides_metric_and_keeps_style(selection: StylePickerSelection) async throws {
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())
-        let initialBarConfiguration = MetricsBarConfiguration(
-            showsCPU: true,
-            cpuStyle: .circularGauge,
-            showsMemory: false,
-            showsStorage: false,
-            showsBattery: false,
-            showsNetwork: false,
-            visibleCustomMetricsSourceIDs: []
+        let storage = UserDefaultsClient.storage(
+            initialMetricsBarConfiguration: StylePickerSelection.configurationShowingAppliedStyles
         )
-        let storage = UserDefaultsClient.storage(initialMetricsBarConfiguration: initialBarConfiguration)
         let sut = MetricsBarSettings(.testDependencies(
             appStateClient: .testDependency(appState),
             userDefaultsClient: storage.client
         ))
-        await sut.send(.cpuStylePickerSelected(nil))
-        #expect(!sut.metricsBarConfiguration.showsCPU)
-        #expect(sut.metricsBarConfiguration.cpuStyle == .circularGauge)
+        await sut.send(selection.hidingAction)
+        #expect(!selection.isShown(in: sut.metricsBarConfiguration))
+        #expect(selection.isApplied(to: sut.metricsBarConfiguration))
         let storedBarConfiguration = try #require(storage.currentMetricsBarConfiguration())
-        #expect(!storedBarConfiguration.showsCPU)
-        #expect(storedBarConfiguration.cpuStyle == .circularGauge)
+        #expect(!selection.isShown(in: storedBarConfiguration))
+        #expect(selection.isApplied(to: storedBarConfiguration))
         #expect(appState.withLock(\.systemMetricsConfigurationChanges.latestValue) != nil)
     }
 
