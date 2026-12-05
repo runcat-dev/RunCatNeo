@@ -88,8 +88,11 @@ public final class MetricsBarSettings: Composable {
             }
             switchSystemMetrics(type: .storage, isOn: style != nil)
 
-        case let .showBatteryToggleSwitched(isOn):
-            switchSystemMetrics(type: .battery, isOn: isOn)
+        case let .batteryStylePickerSelected(style):
+            if let style {
+                metricsBarConfiguration.batteryStyle = style
+            }
+            switchSystemMetrics(type: .battery, isOn: style != nil)
 
         case let .showNetworkToggleSwitched(isOn):
             switchSystemMetrics(type: .network, isOn: isOn)
@@ -155,7 +158,7 @@ public final class MetricsBarSettings: Composable {
         case cpuStylePickerSelected(MetricsBarUsageStyle?)
         case memoryStylePickerSelected(MetricsBarUsageStyle?)
         case storageStylePickerSelected(MetricsBarStorageStyle?)
-        case showBatteryToggleSwitched(Bool)
+        case batteryStylePickerSelected(MetricsBarBatteryStyle?)
         case showNetworkToggleSwitched(Bool)
         case showCustomMetricsToggleSwitched(UUID, Bool)
     }

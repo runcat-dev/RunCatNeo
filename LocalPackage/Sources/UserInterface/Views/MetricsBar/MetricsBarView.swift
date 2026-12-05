@@ -54,7 +54,7 @@ struct MetricsBarView: View {
         }
         if store.metricsBarConfiguration.showsBattery,
            let batteryInfo = store.systemInfoBundle.batteryInfo?.simulated(store.isPreview) {
-            if batteryInfo.isInstalled {
+            if batteryInfo.isInstalled, store.metricsBarConfiguration.batteryStyle == .percentage {
                 widthArray.append(iconWidth + IndicatorKind.usageFullLabel.size.width)
             } else {
                 widthArray.append(iconWidth)
@@ -151,7 +151,7 @@ struct MetricsBarView: View {
 
         switch systemInfo {
         case let batteryInfo as BatteryInfo:
-            if batteryInfo.isInstalled {
+            if batteryInfo.isInstalled, store.metricsBarConfiguration.batteryStyle == .percentage {
                 context.drawBlackText(origin: point, size: IndicatorKind.usageFullLabel.size) {
                     Text(verbatim: batteryInfo.percentage.menuBarDescription)
                 }

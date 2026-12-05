@@ -25,6 +25,7 @@ struct MetricsBarConfigurationTests {
                 showsStorage: true,
                 storageStyle: .percentage,
                 showsBattery: false,
+                batteryStyle: .percentage,
                 showsNetwork: false,
                 visibleCustomMetricsSourceIDs: []
             )
@@ -42,6 +43,7 @@ struct MetricsBarConfigurationTests {
               "showsStorage": true,
               "storageStyle": "availableCapacity",
               "showsBattery": false,
+              "batteryStyle": "linearGauge",
               "showsNetwork": false,
               "visibleCustomMetricsSourceIDs": []
             }
@@ -55,6 +57,7 @@ struct MetricsBarConfigurationTests {
                 showsStorage: true,
                 storageStyle: .availableCapacity,
                 showsBattery: false,
+                batteryStyle: .percentage,
                 showsNetwork: false,
                 visibleCustomMetricsSourceIDs: []
             )
@@ -71,6 +74,7 @@ struct MetricsBarConfigurationTests {
             showsStorage: true,
             storageStyle: .usedCapacity,
             showsBattery: true,
+            batteryStyle: .iconOnly,
             showsNetwork: false,
             visibleCustomMetricsSourceIDs: [try #require(UUID(uuidString: "00000000-0000-0000-0000-000000000001"))]
         )

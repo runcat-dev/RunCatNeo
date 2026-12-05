@@ -64,11 +64,17 @@ struct MetricsBarSettingsView: View {
                 } label: {
                     Text("storageCapacity", bundle: .module)
                 }
-                Toggle(isOn: Binding<Bool>(
-                    get: { store.metricsBarConfiguration.showsBattery },
-                    asyncSet: { await store.send(.showBatteryToggleSwitched($0)) }
+                Picker(selection: Binding<MetricsBarBatteryStyle?>(
+                    get: { store.metricsBarConfiguration.showsBattery ? store.metricsBarConfiguration.batteryStyle : nil },
+                    asyncSet: { await store.send(.batteryStylePickerSelected($0)) }
                 )) {
-                    Text("showBatteryStatus", bundle: .module)
+                    Text("hidden", bundle: .module).tag(MetricsBarBatteryStyle?.none)
+                    Divider()
+                    ForEach(MetricsBarBatteryStyle.allCases) { style in
+                        Text(style.label).tag(MetricsBarBatteryStyle?.some(style))
+                    }
+                } label: {
+                    Text("batteryStatus", bundle: .module)
                 }
                 Toggle(isOn: Binding<Bool>(
                     get: { store.metricsBarConfiguration.showsNetwork },
