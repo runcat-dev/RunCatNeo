@@ -11,6 +11,7 @@ struct MetricsBarSettingsTests {
         case cpu
         case memory
         case storage
+        case battery
 
         var action: MetricsBarSettings.Action {
             switch self {
@@ -20,6 +21,8 @@ struct MetricsBarSettingsTests {
                 .memoryStylePickerSelected(.linearGauge)
             case .storage:
                 .storageStylePickerSelected(.availableCapacity)
+            case .battery:
+                .batteryStylePickerSelected(.iconOnly)
             }
         }
 
@@ -31,6 +34,8 @@ struct MetricsBarSettingsTests {
                 configuration.memoryStyle == .linearGauge
             case .storage:
                 configuration.storageStyle == .availableCapacity
+            case .battery:
+                configuration.batteryStyle == .iconOnly
             }
         }
     }
@@ -80,7 +85,7 @@ struct MetricsBarSettingsTests {
     }
 
     @MainActor @Test
-    func send_showBatteryToggleSwitched_persists_configurations_and_activates() async throws {
+    func send_batteryStylePickerSelected_shows_hidden_battery_and_activates_monitoring() async throws {
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())
         let activationRequests = AllocatedUnfairLock<[SystemInfoType: Bool]?>(initialState: nil)
         let initialBarConfiguration = MetricsBarConfiguration(
@@ -110,7 +115,7 @@ struct MetricsBarSettingsTests {
             },
             userDefaultsClient: storage.client
         ))
-        await sut.send(.showBatteryToggleSwitched(true))
+        await sut.send(.batteryStylePickerSelected(.percentage))
         #expect(sut.metricsBarConfiguration.showsBattery)
         let storedBarConfiguration = try #require(storage.currentMetricsBarConfiguration())
         #expect(storedBarConfiguration.showsBattery)
