@@ -29,8 +29,12 @@ public struct OnboardingWindowScene: Scene {
     public var body: some Scene {
         Window(Text("onboarding", bundle: .module), id: .onboarding) {
             OnboardingView(store: .init(appDependencies))
+                .windowMinimizeBehavior(.disabled)
+                .containerBackground(.thickMaterial, for: .window)
         }
+        .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
+        .windowBackgroundDragBehavior(.enabled)
         .restorationBehavior(.disabled)
         .defaultLaunchBehavior(.suppressed)
     }
