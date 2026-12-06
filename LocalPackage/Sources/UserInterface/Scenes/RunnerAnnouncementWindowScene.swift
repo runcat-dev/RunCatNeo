@@ -29,8 +29,12 @@ public struct RunnerAnnouncementWindowScene: Scene {
     public var body: some Scene {
         Window(Text("newRunners", bundle: .module), id: .runnerAnnouncement) {
             RunnerAnnouncementView(store: .init(appDependencies))
+                .windowMinimizeBehavior(.disabled)
+                .containerBackground(.thickMaterial, for: .window)
         }
+        .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
+        .windowBackgroundDragBehavior(.enabled)
         .windowLevel(.floating)
         .restorationBehavior(.disabled)
         .defaultLaunchBehavior(.suppressed)
