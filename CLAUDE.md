@@ -26,6 +26,12 @@ The codebase follows the [LUCA architecture](https://github.com/Kyome22/LUCA) â€
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the authoritative rules â€” including how `DependencyClient` couples with test design (thin, untested boundaries; logic lives in `Service`/`Store`), the Composable/Store pattern (Views mutate state only via `store.send(Action)`), cross-cutting state via `AppStateClient` and `AppDependencies`, and resource-layering constraints (`Model` must not reference Asset/String Catalog resources).
 
+A `DependencyClient` closure only calls the underlying API and returns its raw result.
+Parsing into entities, falling back to defaults on failure, filtering, and sequencing calls belong in the `Repository`, `Service`, or `Store` that calls the client, where tests cover them.
+
+When the `luca-impl` and `luca-test` skills are available, load them before adding or changing a `DependencyClient`, `Service`, `Store`, or test, including in the middle of a bug fix or refactor.
+Follow them over patterns copied from nearby code.
+
 ## Code Conventions
 
 `CODING_STYLE.md` defines line-level style rules (language, naming, comments, formatting, license headers). Architecture-level rules live in `ARCHITECTURE.md`. Contribution process rules (one PR per concern, PR/issue templates, review etiquette, localization policy, feature-request cost/benefit bar) live in `CONTRIBUTING.md`.
