@@ -206,6 +206,10 @@ Key architectural rules that most PRs need to check:
 
 Pull requests that violate these boundaries will need to be restructured before merge.
 
+> [!TIP]
+> If you use an AI coding agent to implement your change, we recommend installing [LUCA-Skills](https://github.com/Kyome22/LUCA-Skills).
+> These [Claude Code](https://claude.com/claude-code) skills teach the agent the LUCA rules above, so `/luca-impl` and `/luca-test` produce code and tests that fit this codebase.
+
 ---
 
 ## Review Process
