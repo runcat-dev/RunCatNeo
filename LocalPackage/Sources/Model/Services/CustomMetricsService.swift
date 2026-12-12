@@ -238,6 +238,7 @@ struct CustomMetricsService {
     private func emitFailure(for source: CustomMetricsSource, symbolImageData: Data?) {
         let sources = userDefaultsRepository.customMetricsConfiguration.sources
         appStateClient.send(\.metrics, default: .init()) { metrics in
+            guard !Task.isCancelled else { return }
             if let index = metrics.customMetricsBundles.firstIndex(where: { $0.id == source.id }) {
                 metrics.customMetricsBundles[index].isFailed = true
             } else {
@@ -259,6 +260,7 @@ struct CustomMetricsService {
     private func emitSuccess(snapshot: CustomMetricsSnapshot, for source: CustomMetricsSource, symbolImageData: Data?) {
         let sources = userDefaultsRepository.customMetricsConfiguration.sources
         appStateClient.send(\.metrics, default: .init()) { metrics in
+            guard !Task.isCancelled else { return }
             if let index = metrics.customMetricsBundles.firstIndex(where: { $0.id == source.id }) {
                 metrics.customMetricsBundles[index].snapshot = snapshot
                 metrics.customMetricsBundles[index].isFailed = false
