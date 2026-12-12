@@ -32,6 +32,30 @@ struct MetricsSettingsTests {
     }
 
     @MainActor @Test
+    func send_viewAppeared_preserves_monitoring_changes_made_while_hidden() async {
+        let storage = UserDefaultsClient.storage()
+        let repository = UserDefaultsRepository(storage.client)
+        var configuration = SystemMetricsConfiguration.default
+        configuration.monitorsMemory = false
+        configuration.monitorsStorage = false
+        repository.systemMetricsConfiguration = configuration
+        let sut = MetricsSettings(.testDependencies(
+            appStateClient: .testDependency(.init(initialState: .init())),
+            userDefaultsClient: storage.client
+        ))
+        await sut.send(.viewAppeared("MetricsSettingsTests"))
+        await sut.send(.viewDisappeared)
+        configuration.monitorsMemory = true
+        repository.systemMetricsConfiguration = configuration
+        await sut.send(.viewAppeared("MetricsSettingsTests"))
+        #expect(sut.systemMetricsConfiguration == configuration)
+        await sut.send(.monitorSystemMetricsToggleSwitched(.network, false))
+        configuration.monitorsNetwork = false
+        #expect(repository.systemMetricsConfiguration == configuration)
+        await sut.send(.viewDisappeared)
+    }
+
+    @MainActor @Test
     func send_viewDisappeared_stops_observing_configuration_changes() async throws {
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())
         let storage = UserDefaultsClient.storage()
