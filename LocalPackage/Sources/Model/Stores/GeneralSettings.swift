@@ -56,6 +56,7 @@ public final class GeneralSettings: Composable {
         switch action {
         case let .viewAppeared(screenName):
             logService.notice(.screenView(name: screenName))
+            launchesAtLogin = launchAtLoginRepository.isEnabled
             notifiesNewRunners = userDefaultsRepository.notifiesNewRunners
 
         case let .updateIntervalPickerSelected(interval):

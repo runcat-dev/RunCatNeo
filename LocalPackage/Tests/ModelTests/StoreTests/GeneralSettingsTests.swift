@@ -7,6 +7,24 @@ import Testing
 
 struct GeneralSettingsTests {
     @MainActor @Test
+    func send_viewAppeared_reloads_launch_at_login_after_external_changes() async {
+        let enabled = AllocatedUnfairLock(initialState: true)
+        let sut = GeneralSettings(.testDependencies(
+            smAppServiceClient: testDependency(of: SMAppServiceClient.self) {
+                $0.status = { enabled.withLock(\.self) ? .enabled : .requiresApproval }
+            }
+        ))
+        await sut.send(.viewAppeared("GeneralSettingsTests"))
+        #expect(sut.launchesAtLogin)
+        enabled.withLock { $0 = false }
+        await sut.send(.viewAppeared("GeneralSettingsTests"))
+        #expect(!sut.launchesAtLogin)
+        enabled.withLock { $0 = true }
+        await sut.send(.viewAppeared("GeneralSettingsTests"))
+        #expect(sut.launchesAtLogin)
+    }
+
+    @MainActor @Test
     func send_updateIntervalPickerSelected_persists_and_restarts_monitoring() async {
         let setCallStack = AllocatedUnfairLock<[String]>(initialState: [])
         let monitoringEvents = AllocatedUnfairLock<[String]>(initialState: [])
