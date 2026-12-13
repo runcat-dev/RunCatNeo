@@ -12,6 +12,7 @@
 
 [![App Store でダウンロード](./images/ja/download_on_app_store.svg)](https://apps.apple.com/us/app/runcat-neo/id6757801838)
 
+Homebrew でもインストールできます：`brew install --cask runcat-neo`  
 動作環境：macOS 26 以降 · [GitHub で見る](https://github.com/runcat-dev/RunCatNeo)
 
 ## 特長

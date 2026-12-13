@@ -11,6 +11,7 @@ The cat tells you the CPU usage of your Mac by how fast it runs — one glance a
 
 [![Download on the App Store](./images/en/download_on_app_store.svg)](https://apps.apple.com/us/app/runcat-neo/id6757801838)
 
+Or install with Homebrew: `brew install --cask runcat-neo`  
 Requires macOS 26 or later · [View on GitHub](https://github.com/runcat-dev/RunCatNeo)
 
 ## Features
