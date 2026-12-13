@@ -375,6 +375,55 @@ struct CustomMetricsServiceTests {
         #expect(sourceObserver.isCancelled)
     }
 
+    @Test(arguments: [true, false], [true, false])
+    func cancelled_observer_discards_in_flight_read(replacingSource: Bool, readFails: Bool) async throws {
+        let client = AppStateClient.testDependency(.init(initialState: .init()))
+        let source = makeSource()
+        let newSnapshot = CustomMetricsSnapshot(title: "Replacement", lastUpdatedDate: .distantPast)
+        let replacement = CustomMetricsBundle(id: source.id, snapshot: newSnapshot)
+        var dependencies = AppDependencies.testDependencies(
+            appStateClient: client,
+            userDefaultsClient: .storage(initialSources: [source]).client
+        )
+        let controller = CustomMetricsService(dependencies)
+        let (events, continuation) = AsyncStream<Date>.makeStream()
+        let readCount = AllocatedUnfairLock(initialState: 0)
+        let data = Data(snapshotJSON.utf8)
+        dependencies.urlClient.create = { _, _ in (false, source.fileURL) }
+        dependencies.urlClient.startAccessingSecurityScopedResource = { _ in true }
+        dependencies.fileWatcherClient.watch = { _ in events }
+        dependencies.dataClient.read = { _ in
+            let isReload = readCount.withLock { count in
+                count += 1
+                return count == 2
+            }
+            guard isReload else { return data }
+            if replacingSource {
+                var edited = source
+                edited.fileURL = URL(filePath: "/tmp/replacement.json")
+                edited.bookmark = Data("replacement".utf8)
+                try controller.update(source: edited, symbolImageData: nil)
+                client.send(\.metrics, Metrics(customMetricsBundles: [replacement]))
+            } else {
+                controller.stopMonitoring()
+            }
+            if readFails { throw CocoaError(.fileReadUnknown) }
+            return data
+        }
+        let sut = CustomMetricsService(dependencies)
+        sut.startMonitoring()
+        defer { sut.stopMonitoring() }
+        let observer = try #require(client.withLock { $0.customMetricsObservers[source.id] })
+        continuation.yield(.distantPast)
+        let cancelled = await waitUntil { observer.isCancelled }
+        try #require(cancelled)
+        await observer.value
+        #expect(readCount.withLock(\.self) == 2)
+        let metrics = try #require(client.withLock { $0.metrics.latestValue })
+        let expected = replacingSource ? [replacement] : []
+        #expect(metrics.customMetricsBundles == expected)
+    }
+
     @Test
     func startMonitoring_observes_configured_source_and_emits_snapshot() async throws {
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())
