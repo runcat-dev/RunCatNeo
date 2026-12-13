@@ -293,7 +293,9 @@ struct CustomMetricsService {
                 do {
                     let (isStale, url) = try urlClient.create(currentBookmark, .withSecurityScope)
                     if isStale, let refreshed = try? urlClient.bookmarkData(url, .withSecurityScope) {
-                        persistRefreshedBookmark(refreshed, replacing: currentBookmark, for: source.id)
+                        await MainActor.run { [currentBookmark] in
+                            persistRefreshedBookmark(refreshed, replacing: currentBookmark, for: source.id)
+                        }
                         currentBookmark = refreshed
                     }
                     guard urlClient.startAccessingSecurityScopedResource(url) else {

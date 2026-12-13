@@ -562,6 +562,32 @@ struct CustomMetricsServiceTests {
     }
 
     @Test
+    func startMonitoring_persists_and_publishes_refreshed_bookmark_when_stale() async throws {
+        let client = AppStateClient.testDependency(.init(initialState: .init()))
+        let storage = UserDefaultsClient.storage(initialSources: [makeSource()])
+        let sut = CustomMetricsService(.testDependencies(
+            appStateClient: client,
+            dataClient: testDependency(of: DataClient.self) {
+                $0.read = { _ in Data(snapshotJSON.utf8) }
+            },
+            urlClient: testDependency(of: URLClient.self) {
+                $0.create = { bookmark, _ in (bookmark == Data("bookmark".utf8), URL(filePath: "/tmp/card.json")) }
+                $0.bookmarkData = { _, _ in Data("refreshed".utf8) }
+                $0.startAccessingSecurityScopedResource = { _ in true }
+            },
+            userDefaultsClient: storage.client
+        ))
+        sut.startMonitoring()
+        defer { sut.stopMonitoring() }
+        var refreshedSource = makeSource()
+        refreshedSource.bookmark = Data("refreshed".utf8)
+        let expected = [refreshedSource]
+        await waitUntil { client.withLock(\.customMetricsSources.latestValue) == expected }
+        #expect(client.withLock(\.customMetricsSources.latestValue) == expected)
+        #expect(storage.currentConfiguration() == CustomMetricsConfiguration(sources: expected))
+    }
+
+    @Test
     func startMonitoring_attaches_saved_symbol_image_to_bundle() async throws {
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())
         let imageData = Data.image(width: 48, height: 48)
