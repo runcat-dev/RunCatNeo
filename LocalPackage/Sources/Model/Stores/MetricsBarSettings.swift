@@ -39,7 +39,7 @@ public final class MetricsBarSettings: Composable {
     public init(
         _ appDependencies: AppDependencies,
         metricsBarConfiguration: MetricsBarConfiguration? = nil,
-        customMetricsSources: [CustomMetricsSource]? = nil,
+        customMetricsSources: [CustomMetricsSource] = [],
         action: @escaping (Action) async -> Void =  { _ in }
     ) {
         self.appStateClient = appDependencies.appStateClient
@@ -47,7 +47,7 @@ public final class MetricsBarSettings: Composable {
         self.logService = .init(appDependencies)
         self.systemMetricsService = .init(appDependencies)
         self.metricsBarConfiguration = metricsBarConfiguration ?? userDefaultsRepository.metricsBarConfiguration
-        self.customMetricsSources = customMetricsSources ?? userDefaultsRepository.customMetricsConfiguration.sources
+        self.customMetricsSources = customMetricsSources
         self.action = action
     }
 
@@ -55,13 +55,12 @@ public final class MetricsBarSettings: Composable {
         switch action {
         case let .viewAppeared(screenName):
             logService.notice(.screenView(name: screenName))
-            metricsBarConfiguration = userDefaultsRepository.metricsBarConfiguration
-            customMetricsSources = userDefaultsRepository.customMetricsConfiguration.sources
+            updateCustomMetricsConfiguration(sources: appStateClient.withLock(\.customMetricsSources.latestValue) ?? [])
             task?.cancel()
             task = Task.immediate { [weak self, appStateClient] in
-                let stream = appStateClient.withLock(\.customMetricsConfigurationChanges.stream)
-                for await _ in stream {
-                    self?.updateCustomMetricsConfiguration()
+                let stream = appStateClient.withLock(\.customMetricsSources.stream)
+                for await sources in stream {
+                    self?.updateCustomMetricsConfiguration(sources: sources)
                 }
             }
 
@@ -147,8 +146,8 @@ public final class MetricsBarSettings: Composable {
         systemMetricsService.emitConfigurationChange()
     }
 
-    private func updateCustomMetricsConfiguration() {
-        customMetricsSources = userDefaultsRepository.customMetricsConfiguration.sources
+    private func updateCustomMetricsConfiguration(sources: [CustomMetricsSource]) {
+        customMetricsSources = sources
         metricsBarConfiguration = userDefaultsRepository.metricsBarConfiguration
     }
 

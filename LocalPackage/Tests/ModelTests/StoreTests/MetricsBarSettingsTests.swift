@@ -91,33 +91,24 @@ struct MetricsBarSettingsTests {
     }
 
     @MainActor @Test
-    func send_viewAppeared_loads_customMetricsSources_from_user_defaults() async {
+    func send_viewAppeared_loads_latest_customMetricsSources() async {
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())
         let source = makeSource(id: UUID(1))
-        let storage = UserDefaultsClient.storage(initialSources: [source])
-        let sut = MetricsBarSettings(.testDependencies(
-            appStateClient: .testDependency(appState),
-            userDefaultsClient: storage.client
-        ))
+        let sut = MetricsBarSettings(.testDependencies(appStateClient: .testDependency(appState)))
+        appState.withLock { $0.customMetricsSources.send([source]) }
         await sut.send(.viewAppeared("MetricsBarSettingsTests"))
         #expect(sut.customMetricsSources == [source])
         await sut.send(.viewDisappeared)
     }
 
     @MainActor @Test
-    func send_viewAppeared_refreshes_sources_when_custom_metrics_configuration_change_is_emitted() async {
+    func send_viewAppeared_refreshes_sources_when_customMetricsSources_are_emitted() async {
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())
-        let storage = UserDefaultsClient.storage()
-        let sut = MetricsBarSettings(.testDependencies(
-            appStateClient: .testDependency(appState),
-            userDefaultsClient: storage.client
-        ))
+        let sut = MetricsBarSettings(.testDependencies(appStateClient: .testDependency(appState)))
         await sut.send(.viewAppeared("MetricsBarSettingsTests"))
         #expect(sut.customMetricsSources.isEmpty)
         let source = makeSource(id: UUID(1))
-        let encodedConfiguration = try? JSONEncoder().encode(CustomMetricsConfiguration(sources: [source]))
-        storage.lock.withLock { $0[.customMetricsConfiguration] = encodedConfiguration }
-        appState.withLock { $0.customMetricsConfigurationChanges.send() }
+        appState.withLock { $0.customMetricsSources.send([source]) }
         await waitUntil { sut.customMetricsSources == [source] }
         #expect(sut.customMetricsSources == [source])
         await sut.send(.viewDisappeared)
