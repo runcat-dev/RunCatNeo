@@ -172,7 +172,7 @@ struct RunnerService {
 
     func move(fromOffsets source: IndexSet, toOffset destination: Int) throws {
         var runners = applicationSupportRepository.loadCustomRunners()
-        runners.move(fromOffsets: source, toOffset: destination)
+        runners.moveSubranges(RangeSet(source.rangeView), to: destination)
         try applicationSupportRepository.saveCustomRunners(runners)
         loadRunnerBundleList()
     }

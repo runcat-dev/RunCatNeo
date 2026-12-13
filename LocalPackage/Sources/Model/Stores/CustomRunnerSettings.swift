@@ -110,7 +110,7 @@ public final class CustomRunnerSettings: Composable {
             }
 
         case let .customRunnerRowMoved(indexSet, offset):
-            customRunnerBundleList.move(fromOffsets: indexSet, toOffset: offset)
+            customRunnerBundleList.moveSubranges(RangeSet(indexSet.rangeView), to: offset)
             do {
                 try runnerService.move(fromOffsets: indexSet, toOffset: offset)
             } catch {

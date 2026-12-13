@@ -158,7 +158,7 @@ struct CustomMetricsService {
 
     func moveSources(fromOffsets source: IndexSet, toOffset destination: Int) {
         var sources = userDefaultsRepository.customMetricsConfiguration.sources
-        sources.move(fromOffsets: source, toOffset: destination)
+        sources.moveSubranges(RangeSet(source.rangeView), to: destination)
         save(sources: sources)
     }
 
