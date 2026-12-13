@@ -46,10 +46,7 @@ RunCat Neo is available for installation on the App Store or via [Homebrew](http
 
 ## Architecture
 
-This project is built using an architecture called [LUCA](https://github.com/Kyome22/LUCA).  
-Please refer to the following article for more details.
-
-https://dev.to/kyome22/luca-a-modern-architecture-for-swiftui-development-3g2i
+This project is built using an architecture called [LUCA](https://kyome22.github.io/LUCA/).
 
 ## Custom Metrics
 
