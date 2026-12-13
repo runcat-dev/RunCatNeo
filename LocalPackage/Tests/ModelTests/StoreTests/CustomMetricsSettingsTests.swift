@@ -36,19 +36,17 @@ struct CustomMetricsSettingsTests {
     }
 
     @MainActor @Test
-    func send_viewAppeared_reloads_customMetricsSources_from_user_defaults() async {
-        let storage = UserDefaultsClient.storage(initialSources: [
-            CustomMetricsSource(
-                id: UUID(1),
-                displayName: "Existing",
-                fileURL: URL(filePath: "/tmp/existing.json"),
-                bookmark: Data([0x42]),
-                createdAt: Date(timeIntervalSince1970: 0)
-            )
-        ])
-        let sut = CustomMetricsSettings(.testDependencies(
-            userDefaultsClient: storage.client
-        ))
+    func send_viewAppeared_loads_latest_customMetricsSources() async {
+        let source = CustomMetricsSource(
+            id: UUID(1),
+            displayName: "Existing",
+            fileURL: URL(filePath: "/tmp/existing.json"),
+            bookmark: Data([0x42]),
+            createdAt: Date(timeIntervalSince1970: 0)
+        )
+        let appState = AllocatedUnfairLock<AppState>(initialState: .init())
+        appState.withLock { $0.customMetricsSources.send([source]) }
+        let sut = CustomMetricsSettings(.testDependencies(appStateClient: .testDependency(appState)))
         await sut.send(.viewAppeared)
         #expect(sut.customMetricsSources.count == 1)
         #expect(sut.customMetricsSources.first?.displayName == "Existing")
@@ -57,18 +55,16 @@ struct CustomMetricsSettingsTests {
     @MainActor @Test
     func send_removeCustomMetricsSourceButtonTapped_marks_pending_and_shows_dialog() async {
         let existingID = UUID(2)
-        let storage = UserDefaultsClient.storage(initialSources: [
-            CustomMetricsSource(
-                id: existingID,
-                displayName: "Pending",
-                fileURL: URL(filePath: "/tmp/pending.json"),
-                bookmark: Data(),
-                createdAt: Date(timeIntervalSince1970: 0)
-            )
-        ])
-        let sut = CustomMetricsSettings(.testDependencies(
-            userDefaultsClient: storage.client
-        ))
+        let source = CustomMetricsSource(
+            id: existingID,
+            displayName: "Pending",
+            fileURL: URL(filePath: "/tmp/pending.json"),
+            bookmark: Data(),
+            createdAt: Date(timeIntervalSince1970: 0)
+        )
+        let appState = AllocatedUnfairLock<AppState>(initialState: .init())
+        appState.withLock { $0.customMetricsSources.send([source]) }
+        let sut = CustomMetricsSettings(.testDependencies(appStateClient: .testDependency(appState)))
         await sut.send(.viewAppeared)
         await sut.send(.removeCustomMetricsSourceButtonTapped(existingID))
         #expect(sut.pendingRemovalSourceID == existingID)
@@ -137,7 +133,7 @@ struct CustomMetricsSettingsTests {
     }
 
     @MainActor @Test
-    func send_customMetricsSourceRowMoved_reorders_sources_and_emits_change() async {
+    func send_customMetricsSourceRowMoved_reorders_sources() async {
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())
         let storage = UserDefaultsClient.storage(initialSources: [
             CustomMetricsSource(
@@ -162,7 +158,6 @@ struct CustomMetricsSettingsTests {
         await sut.send(.customMetricsSourceRowMoved(IndexSet(integer: 1), 0))
         #expect(sut.customMetricsSources.map(\.id) == [UUID(10), UUID(9)])
         #expect(storage.currentConfiguration()?.sources.map(\.id) == [UUID(10), UUID(9)])
-        #expect(appState.withLock(\.customMetricsConfigurationChanges.latestValue) != nil)
     }
 
     @MainActor @Test
@@ -188,7 +183,7 @@ struct CustomMetricsSettingsTests {
     }
 
     @MainActor @Test
-    func send_customMetricsSourceEditor_customMetricsSourceSaved_reloads_sources_emits_change_and_dismisses_editor() async {
+    func send_customMetricsSourceEditor_customMetricsSourceSaved_reloads_sources_and_dismisses_editor() async {
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())
         let addedSource = CustomMetricsSource(
             id: UUID(11),
@@ -197,35 +192,29 @@ struct CustomMetricsSettingsTests {
             bookmark: Data(),
             createdAt: Date(timeIntervalSince1970: 0)
         )
-        let storage = UserDefaultsClient.storage(initialSources: [addedSource])
-        let sut = CustomMetricsSettings(
-            .testDependencies(
-                appStateClient: .testDependency(appState),
-                userDefaultsClient: storage.client
-            ),
-            customMetricsSources: []
-        )
+        let sut = CustomMetricsSettings(.testDependencies(appStateClient: .testDependency(appState)))
         await sut.send(.addCustomMetricsSourceButtonTapped)
+        appState.withLock { $0.customMetricsSources.send([addedSource]) }
         await sut.send(.customMetricsSourceEditor(.customMetricsSourceSaved))
         #expect(sut.customMetricsSources == [addedSource])
-        #expect(appState.withLock(\.customMetricsConfigurationChanges.latestValue) != nil)
         #expect(sut.customMetricsSourceEditor == nil)
     }
 
     @MainActor @Test
     func send_removingCustomMetricsSourceConfirmed_removes_pending_source() async {
         let existingID = UUID(3)
-        let storage = UserDefaultsClient.storage(initialSources: [
-            CustomMetricsSource(
-                id: existingID,
-                displayName: "Doomed",
-                fileURL: URL(filePath: "/tmp/doomed.json"),
-                bookmark: Data(),
-                createdAt: Date(timeIntervalSince1970: 0)
-            )
-        ])
+        let source = CustomMetricsSource(
+            id: existingID,
+            displayName: "Doomed",
+            fileURL: URL(filePath: "/tmp/doomed.json"),
+            bookmark: Data(),
+            createdAt: Date(timeIntervalSince1970: 0)
+        )
+        let appState = AllocatedUnfairLock<AppState>(initialState: .init())
+        appState.withLock { $0.customMetricsSources.send([source]) }
         let sut = CustomMetricsSettings(.testDependencies(
-            userDefaultsClient: storage.client
+            appStateClient: .testDependency(appState),
+            userDefaultsClient: UserDefaultsClient.storage(initialSources: [source]).client
         ))
         await sut.send(.viewAppeared)
         await sut.send(.removeCustomMetricsSourceButtonTapped(existingID))
@@ -237,18 +226,16 @@ struct CustomMetricsSettingsTests {
     @MainActor @Test
     func send_removingCustomMetricsSourceConfirmed_with_no_pending_is_noop() async {
         let existingID = UUID(4)
-        let storage = UserDefaultsClient.storage(initialSources: [
-            CustomMetricsSource(
-                id: existingID,
-                displayName: "Safe",
-                fileURL: URL(filePath: "/tmp/safe.json"),
-                bookmark: Data(),
-                createdAt: Date(timeIntervalSince1970: 0)
-            )
-        ])
-        let sut = CustomMetricsSettings(.testDependencies(
-            userDefaultsClient: storage.client
-        ))
+        let source = CustomMetricsSource(
+            id: existingID,
+            displayName: "Safe",
+            fileURL: URL(filePath: "/tmp/safe.json"),
+            bookmark: Data(),
+            createdAt: Date(timeIntervalSince1970: 0)
+        )
+        let appState = AllocatedUnfairLock<AppState>(initialState: .init())
+        appState.withLock { $0.customMetricsSources.send([source]) }
+        let sut = CustomMetricsSettings(.testDependencies(appStateClient: .testDependency(appState)))
         await sut.send(.viewAppeared)
         await sut.send(.removingCustomMetricsSourceConfirmed)
         #expect(sut.customMetricsSources.count == 1)
@@ -257,18 +244,16 @@ struct CustomMetricsSettingsTests {
     @MainActor @Test
     func send_removingCustomMetricsSourceCancelled_clears_pending_without_removing() async {
         let existingID = UUID(5)
-        let storage = UserDefaultsClient.storage(initialSources: [
-            CustomMetricsSource(
-                id: existingID,
-                displayName: "Spared",
-                fileURL: URL(filePath: "/tmp/spared.json"),
-                bookmark: Data(),
-                createdAt: Date(timeIntervalSince1970: 0)
-            )
-        ])
-        let sut = CustomMetricsSettings(.testDependencies(
-            userDefaultsClient: storage.client
-        ))
+        let source = CustomMetricsSource(
+            id: existingID,
+            displayName: "Spared",
+            fileURL: URL(filePath: "/tmp/spared.json"),
+            bookmark: Data(),
+            createdAt: Date(timeIntervalSince1970: 0)
+        )
+        let appState = AllocatedUnfairLock<AppState>(initialState: .init())
+        appState.withLock { $0.customMetricsSources.send([source]) }
+        let sut = CustomMetricsSettings(.testDependencies(appStateClient: .testDependency(appState)))
         await sut.send(.viewAppeared)
         await sut.send(.removeCustomMetricsSourceButtonTapped(existingID))
         await sut.send(.removingCustomMetricsSourceCancelled)

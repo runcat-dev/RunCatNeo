@@ -104,9 +104,9 @@ struct CustomMetricsService {
                 throw RCNError.customMetrics(.savingFailed)
             }
         }
-        var configuration = userDefaultsRepository.customMetricsConfiguration
-        configuration.sources.append(source)
-        userDefaultsRepository.customMetricsConfiguration = configuration
+        var sources = userDefaultsRepository.customMetricsConfiguration.sources
+        sources.append(source)
+        save(sources: sources)
     }
 
     func savedSymbolImageData(of id: UUID) -> Data? {
@@ -118,8 +118,8 @@ struct CustomMetricsService {
     }
 
     func update(source: CustomMetricsSource, symbolImageData: Data?) throws {
-        var configuration = userDefaultsRepository.customMetricsConfiguration
-        guard let index = configuration.sources.firstIndex(where: { $0.id == source.id }) else {
+        var sources = userDefaultsRepository.customMetricsConfiguration.sources
+        guard let index = sources.firstIndex(where: { $0.id == source.id }) else {
             throw RCNError.customMetrics(.savingFailed)
         }
         let directory = SymbolImage.directory(of: source.id)
@@ -137,11 +137,8 @@ struct CustomMetricsService {
         } else {
             applicationSupportRepository.delete(directory: directory)
         }
-        configuration.sources[index] = source
-        userDefaultsRepository.customMetricsConfiguration = configuration
-        appStateClient.withLock {
-            $0.customMetricsObservers.removeValue(forKey: source.id)?.cancel()
-        }
+        sources[index] = source
+        save(sources: sources, restartingObserverOf: source.id)
         appStateClient.send(\.metrics, default: .init()) { metrics in
             if let index = metrics.customMetricsBundles.firstIndex(where: { $0.id == source.id }) {
                 metrics.customMetricsBundles[index].symbolImageData = symbolImageData
@@ -150,19 +147,19 @@ struct CustomMetricsService {
     }
 
     func removeSource(of id: UUID) {
-        var configuration = userDefaultsRepository.customMetricsConfiguration
-        configuration.sources.removeAll { $0.id == id }
-        userDefaultsRepository.customMetricsConfiguration = configuration
-        applicationSupportRepository.delete(directory: SymbolImage.directory(of: id))
         var metricsBarConfiguration = userDefaultsRepository.metricsBarConfiguration
         metricsBarConfiguration.visibleCustomMetricsSourceIDs.remove(id)
         userDefaultsRepository.metricsBarConfiguration = metricsBarConfiguration
+        var sources = userDefaultsRepository.customMetricsConfiguration.sources
+        sources.removeAll { $0.id == id }
+        save(sources: sources)
+        applicationSupportRepository.delete(directory: SymbolImage.directory(of: id))
     }
 
     func moveSources(fromOffsets source: IndexSet, toOffset destination: Int) {
-        var configuration = userDefaultsRepository.customMetricsConfiguration
-        configuration.sources.move(fromOffsets: source, toOffset: destination)
-        userDefaultsRepository.customMetricsConfiguration = configuration
+        var sources = userDefaultsRepository.customMetricsConfiguration.sources
+        sources.move(fromOffsets: source, toOffset: destination)
+        save(sources: sources)
     }
 
     func perform(action: (_ securityScopedURL: URL) -> Void, for source: CustomMetricsSource) throws {
@@ -179,10 +176,6 @@ struct CustomMetricsService {
         action(url)
     }
 
-    func emitConfigurationChange() {
-        appStateClient.send(\.customMetricsConfigurationChanges, ())
-    }
-
     func stopMonitoring() {
         appStateClient.withLock {
             $0.customMetricsReconcileObserver?.cancel()
@@ -196,83 +189,90 @@ struct CustomMetricsService {
     }
 
     func startMonitoring() {
-        reconcile()
-        if appStateClient.withLock(\.customMetricsReconcileObserver) == nil {
-            let task = Task {
-                let stream = appStateClient.withLock(\.customMetricsConfigurationChanges.stream)
-                for await _ in stream {
-                    reconcile()
-                }
+        let savedSources = userDefaultsRepository.customMetricsConfiguration.sources
+        appStateClient.withLock { appState in
+            if appState.customMetricsSources.latestValue == nil {
+                appState.customMetricsSources.send(savedSources)
             }
-            appStateClient.withLock {
-                $0.customMetricsReconcileObserver = task
+            reconcile(&appState)
+            if appState.customMetricsReconcileObserver == nil {
+                appState.customMetricsReconcileObserver = makeReconcileObserver()
             }
         }
     }
 
-    private func reconcile() {
-        let sources = userDefaultsRepository.customMetricsConfiguration.sources
-        let desiredIDs = Set(sources.map(\.id))
-        let newSources = appStateClient.withLock { appState -> [CustomMetricsSource] in
-            let currentIDs = Set(appState.customMetricsObservers.keys)
-            let staleIDs = currentIDs.subtracting(desiredIDs)
-            staleIDs.forEach {
-                appState.customMetricsObservers[$0]?.cancel()
-                appState.customMetricsObservers.removeValue(forKey: $0)
-            }
-            return sources.filter {
-                appState.customMetricsObservers[$0.id] == nil
+    private func makeReconcileObserver() -> Task<Void, Never> {
+        Task {
+            let stream = appStateClient.withLock(\.customMetricsSources.stream)
+            for await _ in stream {
+                appStateClient.withLock { appState in
+                    guard !Task.isCancelled else { return }
+                    reconcile(&appState)
+                }
             }
         }
-        appStateClient.send(\.metrics, default: .init()) { metrics in
-            metrics.customMetricsBundles = Self.sortedBySourceOrder(metrics.customMetricsBundles, sources: sources)
+    }
+
+    private func reconcile(_ appState: inout AppState) {
+        let sources = appState.customMetricsSources.latestValue ?? []
+        let staleIDs = Set(appState.customMetricsObservers.keys).subtracting(sources.map(\.id))
+        staleIDs.forEach {
+            appState.customMetricsObservers.removeValue(forKey: $0)?.cancel()
         }
-        newSources.forEach { source in
-            let observer = makeObserver(for: source)
-            appStateClient.withLock {
-                $0.customMetricsObservers[source.id] = observer
-            }
+        for source in sources where appState.customMetricsObservers[source.id] == nil {
+            appState.customMetricsObservers[source.id] = makeObserver(for: source)
         }
+        updateBundles(in: &appState) { _ in }
+    }
+
+    private func updateBundles(in appState: inout AppState, _ transform: (inout [CustomMetricsBundle]) -> Void) {
+        var metrics = appState.metrics.latestValue ?? .init()
+        transform(&metrics.customMetricsBundles)
+        metrics.customMetricsBundles = Self.sortedBySourceOrder(
+            metrics.customMetricsBundles,
+            sources: appState.customMetricsSources.latestValue ?? []
+        )
+        appState.metrics.send(metrics)
     }
 
     private func emitFailure(for source: CustomMetricsSource, symbolImageData: Data?) {
-        let sources = userDefaultsRepository.customMetricsConfiguration.sources
-        appStateClient.send(\.metrics, default: .init()) { metrics in
+        appStateClient.withLock { appState in
             guard !Task.isCancelled else { return }
-            if let index = metrics.customMetricsBundles.firstIndex(where: { $0.id == source.id }) {
-                metrics.customMetricsBundles[index].isFailed = true
-            } else {
-                metrics.customMetricsBundles.append(CustomMetricsBundle(
-                    id: source.id,
-                    snapshot: CustomMetricsSnapshot(
-                        title: source.displayName,
-                        symbol: source.symbol,
-                        lastUpdatedDate: source.createdAt
-                    ),
-                    symbolImageData: symbolImageData,
-                    isFailed: true
-                ))
+            updateBundles(in: &appState) { bundles in
+                if let index = bundles.firstIndex(where: { $0.id == source.id }) {
+                    bundles[index].isFailed = true
+                } else {
+                    bundles.append(CustomMetricsBundle(
+                        id: source.id,
+                        snapshot: CustomMetricsSnapshot(
+                            title: source.displayName,
+                            symbol: source.symbol,
+                            lastUpdatedDate: source.createdAt
+                        ),
+                        symbolImageData: symbolImageData,
+                        isFailed: true
+                    ))
+                }
             }
-            metrics.customMetricsBundles = Self.sortedBySourceOrder(metrics.customMetricsBundles, sources: sources)
         }
     }
 
     private func emitSuccess(snapshot: CustomMetricsSnapshot, for source: CustomMetricsSource, symbolImageData: Data?) {
-        let sources = userDefaultsRepository.customMetricsConfiguration.sources
-        appStateClient.send(\.metrics, default: .init()) { metrics in
+        appStateClient.withLock { appState in
             guard !Task.isCancelled else { return }
-            if let index = metrics.customMetricsBundles.firstIndex(where: { $0.id == source.id }) {
-                metrics.customMetricsBundles[index].snapshot = snapshot
-                metrics.customMetricsBundles[index].isFailed = false
-            } else {
-                metrics.customMetricsBundles.append(CustomMetricsBundle(
-                    id: source.id,
-                    snapshot: snapshot,
-                    symbolImageData: symbolImageData,
-                    isFailed: false
-                ))
+            updateBundles(in: &appState) { bundles in
+                if let index = bundles.firstIndex(where: { $0.id == source.id }) {
+                    bundles[index].snapshot = snapshot
+                    bundles[index].isFailed = false
+                } else {
+                    bundles.append(CustomMetricsBundle(
+                        id: source.id,
+                        snapshot: snapshot,
+                        symbolImageData: symbolImageData,
+                        isFailed: false
+                    ))
+                }
             }
-            metrics.customMetricsBundles = Self.sortedBySourceOrder(metrics.customMetricsBundles, sources: sources)
         }
     }
 
@@ -286,14 +286,16 @@ struct CustomMetricsService {
     }
 
     private func makeObserver(for source: CustomMetricsSource) -> Task<Void, Never> {
-        let symbolImageData = savedSymbolImageData(of: source.id)
-        return Task {
+        Task {
+            let symbolImageData = savedSymbolImageData(of: source.id)
             var currentBookmark = source.bookmark
             while !Task.isCancelled {
                 do {
                     let (isStale, url) = try urlClient.create(currentBookmark, .withSecurityScope)
                     if isStale, let refreshed = try? urlClient.bookmarkData(url, .withSecurityScope) {
-                        persistRefreshedBookmark(refreshed, replacing: currentBookmark, for: source.id)
+                        await MainActor.run { [currentBookmark] in
+                            persistRefreshedBookmark(refreshed, replacing: currentBookmark, for: source.id)
+                        }
                         currentBookmark = refreshed
                     }
                     guard urlClient.startAccessingSecurityScopedResource(url) else {
@@ -344,12 +346,22 @@ struct CustomMetricsService {
     }
 
     private func persistRefreshedBookmark(_ bookmark: Data, replacing staleBookmark: Data, for sourceID: UUID) {
-        var configuration = userDefaultsRepository.customMetricsConfiguration
-        guard let index = configuration.sources.firstIndex(where: { $0.id == sourceID }),
-              configuration.sources[index].bookmark == staleBookmark else {
+        var sources = userDefaultsRepository.customMetricsConfiguration.sources
+        guard let index = sources.firstIndex(where: { $0.id == sourceID }),
+              sources[index].bookmark == staleBookmark else {
             return
         }
-        configuration.sources[index].bookmark = bookmark
-        userDefaultsRepository.customMetricsConfiguration = configuration
+        sources[index].bookmark = bookmark
+        save(sources: sources)
+    }
+
+    private func save(sources: [CustomMetricsSource], restartingObserverOf sourceID: UUID? = nil) {
+        userDefaultsRepository.customMetricsConfiguration = CustomMetricsConfiguration(sources: sources)
+        appStateClient.withLock { appState in
+            if let sourceID {
+                appState.customMetricsObservers.removeValue(forKey: sourceID)?.cancel()
+            }
+            appState.customMetricsSources.send(sources)
+        }
     }
 }

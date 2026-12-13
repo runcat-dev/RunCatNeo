@@ -91,7 +91,7 @@ public final class MetricsBar: Composable {
                     }
                 }
                 group.addImmediateTask {
-                    let stream = appStateClient.withLock(\.customMetricsConfigurationChanges.stream)
+                    let stream = appStateClient.withLock(\.customMetricsSources.stream)
                     for await _ in stream {
                         self?.updateMetricsBarConfiguration()
                     }

@@ -175,9 +175,11 @@ struct CustomMetricsServiceTests {
 
     @Test
     func add_appends_source_without_saving_image_when_symbol_image_is_absent() throws {
+        let client = AppStateClient.testDependency(.init(initialState: .init()))
         let writtenURLs = AllocatedUnfairLock<[URL]>(initialState: [])
         let storage = UserDefaultsClient.storage()
         let sut = CustomMetricsService(.testDependencies(
+            appStateClient: client,
             dataClient: testDependency(of: DataClient.self) {
                 $0.write = { _, url in writtenURLs.withLock { $0.append(url) } }
             },
@@ -186,6 +188,7 @@ struct CustomMetricsServiceTests {
         try sut.add(source: makeSource(), symbolImageData: nil)
         #expect(storage.currentConfiguration() == CustomMetricsConfiguration(sources: [makeSource()]))
         #expect(writtenURLs.withLock(\.self).isEmpty)
+        #expect(client.withLock(\.customMetricsSources.latestValue) == [makeSource()])
     }
 
     @Test
@@ -223,11 +226,13 @@ struct CustomMetricsServiceTests {
 
     @Test
     func removeSource_removes_matching_source_from_configuration() {
+        let client = AppStateClient.testDependency(.init(initialState: .init()))
         let remaining = makeSource(id: UUID(2))
         let storage = UserDefaultsClient.storage(initialSources: [makeSource(id: UUID(1)), remaining])
-        let sut = CustomMetricsService(.testDependencies(userDefaultsClient: storage.client))
+        let sut = CustomMetricsService(.testDependencies(appStateClient: client, userDefaultsClient: storage.client))
         sut.removeSource(of: UUID(1))
         #expect(storage.currentConfiguration() == CustomMetricsConfiguration(sources: [remaining]))
+        #expect(client.withLock(\.customMetricsSources.latestValue) == [remaining])
     }
 
     @Test
@@ -265,12 +270,14 @@ struct CustomMetricsServiceTests {
 
     @Test
     func moveSources_reorders_sources_in_configuration() {
+        let client = AppStateClient.testDependency(.init(initialState: .init()))
         let firstSource = makeSource(id: UUID(1))
         let secondSource = makeSource(id: UUID(2))
         let storage = UserDefaultsClient.storage(initialSources: [firstSource, secondSource])
-        let sut = CustomMetricsService(.testDependencies(userDefaultsClient: storage.client))
+        let sut = CustomMetricsService(.testDependencies(appStateClient: client, userDefaultsClient: storage.client))
         sut.moveSources(fromOffsets: IndexSet(integer: 1), toOffset: 0)
         #expect(storage.currentConfiguration() == CustomMetricsConfiguration(sources: [secondSource, firstSource]))
+        #expect(client.withLock(\.customMetricsSources.latestValue) == [secondSource, firstSource])
     }
 
     @Test
@@ -293,9 +300,11 @@ struct CustomMetricsServiceTests {
 
     @Test
     func perform_persists_refreshed_bookmark_when_stale() throws {
+        let client = AppStateClient.testDependency(.init(initialState: .init()))
         let source = makeSource()
         let storage = UserDefaultsClient.storage(initialSources: [source])
         let sut = CustomMetricsService(.testDependencies(
+            appStateClient: client,
             urlClient: testDependency(of: URLClient.self) {
                 $0.create = { _, _ in (true, URL(filePath: "/tmp/resolved.json")) }
                 $0.bookmarkData = { _, _ in Data("refreshed".utf8) }
@@ -305,6 +314,7 @@ struct CustomMetricsServiceTests {
         ))
         try sut.perform(action: { _ in }, for: source)
         #expect(storage.currentConfiguration()?.sources.first?.bookmark == Data("refreshed".utf8))
+        #expect(client.withLock(\.customMetricsSources.latestValue) == storage.currentConfiguration()?.sources)
     }
 
     @Test
@@ -334,14 +344,6 @@ struct CustomMetricsServiceTests {
         #expect(throws: RCNError.customMetrics(.fileUnreadable)) {
             try sut.perform(action: { _ in }, for: makeSource())
         }
-    }
-
-    @Test
-    func emitConfigurationChange_sends_change_event() {
-        let appState = AllocatedUnfairLock<AppState>(initialState: .init())
-        let sut = CustomMetricsService(.testDependencies(appStateClient: .testDependency(appState)))
-        sut.emitConfigurationChange()
-        #expect(appState.withLock(\.customMetricsConfigurationChanges.latestValue) != nil)
     }
 
     @Test
@@ -402,6 +404,7 @@ struct CustomMetricsServiceTests {
                 var edited = source
                 edited.fileURL = URL(filePath: "/tmp/replacement.json")
                 edited.bookmark = Data("replacement".utf8)
+                client.withLock { $0.customMetricsReconcileObserver?.cancel() }
                 try controller.update(source: edited, symbolImageData: nil)
                 client.send(\.metrics, Metrics(customMetricsBundles: [replacement]))
             } else {
@@ -422,6 +425,114 @@ struct CustomMetricsServiceTests {
         let metrics = try #require(client.withLock { $0.metrics.latestValue })
         let expected = replacingSource ? [replacement] : []
         #expect(metrics.customMetricsBundles == expected)
+    }
+
+    @Test
+    func startMonitoring_keeps_single_observer_when_started_again_while_loading_symbol_image() async throws {
+        let client = AppStateClient.testDependency(.init(initialState: .init()))
+        let source = makeSource()
+        var dependencies = AppDependencies.testDependencies(
+            appStateClient: client,
+            userDefaultsClient: .storage(initialSources: [source]).client
+        )
+        let controller = CustomMetricsService(dependencies)
+        let hasRestarted = AllocatedUnfairLock(initialState: false)
+        let observerAfterRestart = AllocatedUnfairLock<Task<Void, Never>?>(initialState: nil)
+        dependencies.fileManagerClient.fileExists = { path in
+            guard path.hasSuffix("symbol.png") else { return true }
+            let isFirstCall = hasRestarted.withLock { hasRestarted in
+                defer { hasRestarted = true }
+                return !hasRestarted
+            }
+            if isFirstCall {
+                controller.startMonitoring()
+                let observer = client.withLock { $0.customMetricsObservers[source.id] }
+                observerAfterRestart.withLock { $0 = observer }
+            }
+            return false
+        }
+        let sut = CustomMetricsService(dependencies)
+        sut.startMonitoring()
+        defer { sut.stopMonitoring() }
+        await waitUntil { observerAfterRestart.withLock(\.self) != nil }
+        let expected = try #require(observerAfterRestart.withLock { $0 })
+        #expect(client.withLock { $0.customMetricsObservers } == [source.id: expected])
+    }
+
+    @Test
+    func startMonitoring_leaves_no_observer_when_stopped_while_loading_symbol_image() async throws {
+        let client = AppStateClient.testDependency(.init(initialState: .init()))
+        var dependencies = AppDependencies.testDependencies(
+            appStateClient: client,
+            userDefaultsClient: .storage(initialSources: [makeSource()]).client
+        )
+        let controller = CustomMetricsService(dependencies)
+        let hasStopped = AllocatedUnfairLock(initialState: false)
+        dependencies.fileManagerClient.fileExists = { path in
+            guard path.hasSuffix("symbol.png") else { return true }
+            controller.stopMonitoring()
+            hasStopped.withLock { $0 = true }
+            return false
+        }
+        let sut = CustomMetricsService(dependencies)
+        sut.startMonitoring()
+        defer { sut.stopMonitoring() }
+        let stopped = await waitUntil { hasStopped.withLock(\.self) }
+        try #require(stopped)
+        #expect(client.withLock { $0.customMetricsObservers }.isEmpty)
+        #expect(client.withLock { $0.customMetricsReconcileObserver } == nil)
+    }
+
+    @Test
+    func update_while_loading_symbol_image_switches_observer_to_new_file() async throws {
+        let client = AppStateClient.testDependency(.init(initialState: .init()))
+        let storage = UserDefaultsClient.storage(initialSources: [makeSource()])
+        var updatedSource = makeSource()
+        updatedSource.fileURL = URL(filePath: "/tmp/updated.json")
+        updatedSource.bookmark = Data("updated".utf8)
+        let replacement = updatedSource
+        let controller = CustomMetricsService(.testDependencies(
+            appStateClient: client,
+            userDefaultsClient: storage.client
+        ))
+        let hasUpdated = AllocatedUnfairLock(initialState: false)
+        let updatedSnapshotJSON = snapshotJSON.replacingOccurrences(of: #""Card""#, with: #""Updated""#)
+        let sut = CustomMetricsService(.testDependencies(
+            appStateClient: client,
+            dataClient: testDependency(of: DataClient.self) {
+                $0.read = { url in
+                    Data((url == replacement.fileURL ? updatedSnapshotJSON : snapshotJSON).utf8)
+                }
+            },
+            fileManagerClient: testDependency(of: FileManagerClient.self) {
+                $0.fileExists = { path in
+                    guard path.hasSuffix("symbol.png") else { return true }
+                    let isFirstCall = hasUpdated.withLock { hasUpdated in
+                        defer { hasUpdated = true }
+                        return !hasUpdated
+                    }
+                    if isFirstCall {
+                        try? controller.update(source: replacement, symbolImageData: nil)
+                    }
+                    return false
+                }
+            },
+            urlClient: testDependency(of: URLClient.self) {
+                $0.create = { bookmark, _ in
+                    (false, bookmark == replacement.bookmark ? replacement.fileURL : URL(filePath: "/tmp/card.json"))
+                }
+                $0.startAccessingSecurityScopedResource = { _ in true }
+            },
+            userDefaultsClient: storage.client
+        ))
+        sut.startMonitoring()
+        defer { sut.stopMonitoring() }
+        await waitUntil { client.withLock(\.metrics.latestValue)?.customMetricsBundles.first?.snapshot.title == "Updated" }
+        var updatedSnapshot = try snapshot
+        updatedSnapshot.title = "Updated"
+        #expect(client.withLock(\.metrics.latestValue)?.customMetricsBundles == [
+            CustomMetricsBundle(id: UUID(1), snapshot: updatedSnapshot),
+        ])
     }
 
     @Test
@@ -448,6 +559,32 @@ struct CustomMetricsServiceTests {
             CustomMetricsBundle(id: UUID(1), snapshot: try snapshot),
         ])
         sut.stopMonitoring()
+    }
+
+    @Test
+    func startMonitoring_persists_and_publishes_refreshed_bookmark_when_stale() async throws {
+        let client = AppStateClient.testDependency(.init(initialState: .init()))
+        let storage = UserDefaultsClient.storage(initialSources: [makeSource()])
+        let sut = CustomMetricsService(.testDependencies(
+            appStateClient: client,
+            dataClient: testDependency(of: DataClient.self) {
+                $0.read = { _ in Data(snapshotJSON.utf8) }
+            },
+            urlClient: testDependency(of: URLClient.self) {
+                $0.create = { bookmark, _ in (bookmark == Data("bookmark".utf8), URL(filePath: "/tmp/card.json")) }
+                $0.bookmarkData = { _, _ in Data("refreshed".utf8) }
+                $0.startAccessingSecurityScopedResource = { _ in true }
+            },
+            userDefaultsClient: storage.client
+        ))
+        sut.startMonitoring()
+        defer { sut.stopMonitoring() }
+        var refreshedSource = makeSource()
+        refreshedSource.bookmark = Data("refreshed".utf8)
+        let expected = [refreshedSource]
+        await waitUntil { client.withLock(\.customMetricsSources.latestValue) == expected }
+        #expect(client.withLock(\.customMetricsSources.latestValue) == expected)
+        #expect(storage.currentConfiguration() == CustomMetricsConfiguration(sources: expected))
     }
 
     @Test
@@ -484,7 +621,7 @@ struct CustomMetricsServiceTests {
     }
 
     @Test
-    func startMonitoring_removes_stale_observer_when_configuration_change_is_emitted() async throws {
+    func removeSource_while_monitoring_removes_observer_and_bundle() async throws {
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())
         let source = makeSource()
         let storage = UserDefaultsClient.storage(initialSources: [source])
@@ -502,7 +639,6 @@ struct CustomMetricsServiceTests {
         sut.startMonitoring()
         await waitUntil { appState.withLock(\.metrics.latestValue)?.customMetricsBundles.isEmpty == false }
         sut.removeSource(of: UUID(1))
-        sut.emitConfigurationChange()
         await waitUntil { appState.withLock(\.customMetricsObservers).isEmpty }
         #expect(appState.withLock(\.customMetricsObservers).isEmpty)
         let metrics = try #require(appState.withLock { $0.metrics.latestValue })
@@ -693,11 +829,13 @@ struct CustomMetricsServiceTests {
 
     @Test
     func update_replaces_source_in_place_and_saves_symbol_image() throws {
+        let client = AppStateClient.testDependency(.init(initialState: .init()))
         let writtenFiles = AllocatedUnfairLock<[String: Data]>(initialState: [:])
         let imageData = Data.image(width: 48, height: 48)
         let other = makeSource(id: UUID(2))
         let storage = UserDefaultsClient.storage(initialSources: [makeSource(id: UUID(1)), other])
         let sut = CustomMetricsService(.testDependencies(
+            appStateClient: client,
             dataClient: testDependency(of: DataClient.self) {
                 $0.write = { data, url in writtenFiles.withLock { $0[url.path(percentEncoded: false)] = data } }
             },
@@ -710,6 +848,7 @@ struct CustomMetricsServiceTests {
         #expect(writtenFiles.withLock(\.self) == [
             "/Users/user/Library/Application Support/RunCatNeo/CustomMetrics/\(UUID(1).uuidString)/symbol.png": imageData,
         ])
+        #expect(client.withLock(\.customMetricsSources.latestValue) == [updated, other])
     }
 
     @Test
@@ -798,7 +937,6 @@ struct CustomMetricsServiceTests {
         updatedSource.fileURL = URL(filePath: "/tmp/updated.json")
         updatedSource.bookmark = Data("updated".utf8)
         try sut.update(source: updatedSource, symbolImageData: imageData)
-        sut.emitConfigurationChange()
         var updatedSnapshot = try snapshot
         updatedSnapshot.title = "Updated"
         let expectedBundle = CustomMetricsBundle(id: UUID(1), snapshot: updatedSnapshot, symbolImageData: imageData)
