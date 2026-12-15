@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Kyome22/SystemInfoKit.git",
       "state" : {
-        "revision" : "e667b2297c8d39042965fe7aaf9e8cafbe79ba85",
-        "version" : "8.0.0"
+        "revision" : "271bd3a558aee756d150fdc7a1bc21489c4560b7",
+        "version" : "8.1.0"
       }
     }
   ],
