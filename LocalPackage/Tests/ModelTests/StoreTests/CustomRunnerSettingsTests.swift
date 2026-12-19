@@ -257,6 +257,30 @@ struct CustomRunnerSettingsTests {
     }
 
     @MainActor @Test
+    func send_fileImporterResponse_shows_alert_without_reading_when_archive_exceeds_size_limit() async {
+        let readCount = AllocatedUnfairLock<Int>(initialState: 0)
+        let sut = CustomRunnerSettings(.testDependencies(
+            dataClient: testDependency(of: DataClient.self) {
+                $0.read = { _ in
+                    readCount.withLock { $0 += 1 }
+                    return Data()
+                }
+            },
+            fileManagerClient: testDependency(of: FileManagerClient.self) {
+                $0.attributesOfItem = { _ in [.size: ArchivedRunner.maxFileSize + 1] }
+            },
+            urlClient: testDependency(of: URLClient.self) {
+                $0.startAccessingSecurityScopedResource = { _ in true }
+            }
+        ))
+        await sut.send(.fileImporterResponse(.success(URL(filePath: "/tmp/tester.zip"))))
+        #expect(sut.customRunnerEditor == nil)
+        #expect(sut.error == .customRunner(.invalidRunnerArchive))
+        #expect(sut.showingAlert)
+        #expect(readCount.withLock(\.self) == 0)
+    }
+
+    @MainActor @Test
     func send_fileImporterResponse_shows_loadingFailed_alert_when_file_access_is_denied() async {
         let sut = CustomRunnerSettings(.testDependencies())
         await sut.send(.fileImporterResponse(.success(URL(filePath: "/tmp/tester.zip"))))

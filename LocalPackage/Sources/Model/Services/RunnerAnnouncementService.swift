@@ -25,17 +25,15 @@ struct RunnerAnnouncementService {
     private let appStateClient: AppStateClient
     private let dateClient: DateClient
     private let urlSessionClient: URLSessionClient
+    private let uuidClient: UUIDClient
     private let userDefaultsRepository: UserDefaultsRepository
-    private let archivedRunnerService: ArchivedRunnerService
-    private let logService: LogService
 
     init(_ appDependencies: AppDependencies) {
         self.appStateClient = appDependencies.appStateClient
         self.dateClient = appDependencies.dateClient
         self.urlSessionClient = appDependencies.urlSessionClient
+        self.uuidClient = appDependencies.uuidClient
         self.userDefaultsRepository = .init(appDependencies.userDefaultsClient)
-        self.archivedRunnerService = .init(appDependencies)
-        self.logService = .init(appDependencies)
     }
 
     func updateNotifiesNewRunners(_ isOn: Bool) {
@@ -45,7 +43,7 @@ struct RunnerAnnouncementService {
         userDefaultsRepository.notifiesNewRunners = isOn
     }
 
-    func checkForAnnouncement() async {
+    func checkForAnnouncement() async throws {
         guard userDefaultsRepository.notifiesNewRunners else { return }
         let treatsAllRunnersAsNew = ProcessInfo.treatsAllRunnersAsNew
         let storedReleasedDate = userDefaultsRepository.latestKnownRunnerReleasedDate
@@ -53,22 +51,18 @@ struct RunnerAnnouncementService {
             userDefaultsRepository.latestKnownRunnerReleasedDate = dateClient.now()
             return
         }
-        do {
-            let newItems = try await fetchManifest().runners
-                .filter { $0.releasedDate > latestKnownReleasedDate }
-                .sorted { ($1.releasedDate, $0.id) < ($0.releasedDate, $1.id) }
-            guard let newestItem = newItems.first else { return }
-            let ids = newItems.prefix(GalleryRunner.maxAnnouncementCount).map(\.id)
-            let runners = try await fetchRunners(ids: ids)
-            guard userDefaultsRepository.notifiesNewRunners else { return }
-            if !treatsAllRunnersAsNew {
-                guard userDefaultsRepository.latestKnownRunnerReleasedDate == latestKnownReleasedDate else { return }
-                userDefaultsRepository.latestKnownRunnerReleasedDate = newestItem.releasedDate
-            }
-            appStateClient.send(\.runnerAnnouncements, runners)
-        } catch {
-            logService.error(.checkingRunnerAnnouncementFailed(error))
+        let newItems = try await fetchManifest().runners
+            .filter { $0.releasedDate > latestKnownReleasedDate }
+            .sorted { ($1.releasedDate, $0.id) < ($0.releasedDate, $1.id) }
+        guard let newestItem = newItems.first else { return }
+        let ids = newItems.prefix(GalleryRunner.maxAnnouncementCount).map(\.id)
+        let runners = try await fetchRunners(ids: ids)
+        guard userDefaultsRepository.notifiesNewRunners else { return }
+        if !treatsAllRunnersAsNew {
+            guard userDefaultsRepository.latestKnownRunnerReleasedDate == latestKnownReleasedDate else { return }
+            userDefaultsRepository.latestKnownRunnerReleasedDate = newestItem.releasedDate
         }
+        appStateClient.send(\.runnerAnnouncements, runners)
     }
 
     private func fetchManifest() async throws -> RunnerGalleryManifest {
@@ -90,8 +84,8 @@ struct RunnerAnnouncementService {
     }
 
     private func fetchRunner(id: String) async throws -> GalleryRunner {
-        let archivedRunner = try await archivedRunnerService.unarchive(
-            fetchData(from: .runnerGalleryArchive(id: id)),
+        let archivedRunner = try await ArchivedRunner(
+            data: fetchData(from: .runnerGalleryArchive(id: id)),
             languageCode: appStateClient.withLock(\.languageCode)
         )
         return GalleryRunner(
@@ -99,7 +93,7 @@ struct RunnerAnnouncementService {
             displayName: archivedRunner.runnerName,
             author: archivedRunner.author,
             isTemplate: archivedRunner.isTemplate,
-            frameImages: archivedRunner.frameImages
+            frameImages: archivedRunner.cgImages.map { FrameImage(id: uuidClient.create(), cgImage: $0) }
         )
     }
 

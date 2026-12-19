@@ -62,7 +62,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
                         .map { _ in () }
                         .prepend(())
                     for await _ in publisher.bufferedValues() {
-                        await runnerAnnouncementService.checkForAnnouncement()
+                        do {
+                            try await runnerAnnouncementService.checkForAnnouncement()
+                        } catch {
+                            logService.error(.checkingRunnerAnnouncementFailed(error))
+                        }
                     }
                 }
                 group.addTask {
