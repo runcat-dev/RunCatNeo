@@ -18,6 +18,11 @@
  limitations under the License.
  */
 
+import CoreGraphics
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+
 public struct ArchivedRunner: Sendable {
     public static let maxFileSize = 16 * 1024 * 1024
     public static let maxEntryCount = 64
@@ -27,12 +32,45 @@ public struct ArchivedRunner: Sendable {
     public var runnerName: String
     public var author: String
     public var isTemplate: Bool
-    public var frameImages: [FrameImage]
+    public var cgImages: [CGImage]
 
-    public init(runnerName: String, author: String, isTemplate: Bool, frameImages: [FrameImage]) {
+    public init(data: Data, languageCode: String?) throws(RCNError) {
+        guard data.count <= Self.maxFileSize else {
+            throw .customRunner(.invalidRunnerArchive)
+        }
+        var entries = try ZIPReader(bytes: [UInt8](data)).entries()
+        guard let metadataData = entries.removeValue(forKey: Self.metadataEntryName),
+              let metadata = try? JSONDecoder().decode(RunnerMetadata.self, from: metadataData),
+              let runnerName = languageCode.flatMap({ metadata.displayName[$0] }) ?? metadata.displayName["en"] else {
+            throw .customRunner(.invalidRunnerArchive)
+        }
         self.runnerName = runnerName
-        self.author = author
-        self.isTemplate = isTemplate
-        self.frameImages = frameImages
+        author = metadata.author
+        isTemplate = metadata.type.isTemplate
+        cgImages = try Self.sortedFrameDataList(in: entries).map(Self.decodeFrame(from:))
+    }
+
+    private static func sortedFrameDataList(in frameEntries: [String: Data]) throws(RCNError) -> [Data] {
+        guard !frameEntries.isEmpty,
+              frameEntries.keys.allSatisfy({ $0.wholeMatch(of: #/frames/[^/]+\.png/#) != nil }) else {
+            throw .customRunner(.invalidRunnerArchive)
+        }
+        guard frameEntries.count <= FrameImage.maxCount else {
+            throw .customRunner(.frameLimitExceeded)
+        }
+        return frameEntries
+            .sorted { $0.key.localizedStandardCompare($1.key) == .orderedAscending }
+            .map(\.value)
+    }
+
+    private static func decodeFrame(from data: Data) throws(RCNError) -> CGImage {
+        guard let imageSource = CGImageSourceCreateWithData(data as CFData, nil),
+              CGImageSourceGetType(imageSource) as String? == UTType.png.identifier,
+              let cgImage = CGImageSourceCreateImageAtIndex(imageSource, 0, nil),
+              cgImage.height == FrameImage.height,
+              FrameImage.widthRange.contains(cgImage.width) else {
+            throw .customRunner(.invalidFrameImage)
+        }
+        return cgImage
     }
 }

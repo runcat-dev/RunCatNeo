@@ -7,48 +7,48 @@ import Testing
 
 struct RunnerAnnouncementServiceTests {
     @Test
-    func checkForAnnouncement_does_nothing_when_notifications_are_off() async {
+    func checkForAnnouncement_does_nothing_when_notifications_are_off() async throws {
         let gallery = Gallery(notifiesNewRunners: false)
-        await gallery.sut.checkForAnnouncement()
+        try await gallery.sut.checkForAnnouncement()
         #expect(gallery.requestedPaths.withLock(\.self).isEmpty)
         #expect(gallery.latestKnownDate.withLock(\.self) == Gallery.baseDate)
         #expect(gallery.announcedRunners == nil)
     }
 
     @Test
-    func checkForAnnouncement_stores_current_date_without_request_on_first_check() async {
+    func checkForAnnouncement_stores_current_date_without_request_on_first_check() async throws {
         let gallery = Gallery(latestKnownDate: nil)
-        await gallery.sut.checkForAnnouncement()
+        try await gallery.sut.checkForAnnouncement()
         #expect(gallery.requestedPaths.withLock(\.self).isEmpty)
         #expect(gallery.latestKnownDate.withLock(\.self) == Gallery.currentDate)
         #expect(gallery.announcedRunners == nil)
     }
 
     @Test
-    func checkForAnnouncement_announces_nothing_when_no_runner_is_newer() async {
+    func checkForAnnouncement_announces_nothing_when_no_runner_is_newer() async throws {
         let gallery = Gallery(releasedTimes: ["old": -1, "same": 0])
-        await gallery.sut.checkForAnnouncement()
+        try await gallery.sut.checkForAnnouncement()
         #expect(gallery.requestedPaths.withLock(\.self) == ["manifest.json"])
         #expect(gallery.latestKnownDate.withLock(\.self) == Gallery.baseDate)
         #expect(gallery.announcedRunners == nil)
     }
 
     @Test
-    func checkForAnnouncement_sorts_by_newest_date_then_id_and_updates_date() async {
+    func checkForAnnouncement_sorts_by_newest_date_then_id_and_updates_date() async throws {
         let gallery = Gallery(releasedTimes: ["old": -1, "a": 10, "c": 20, "b": 20])
-        await gallery.sut.checkForAnnouncement()
+        try await gallery.sut.checkForAnnouncement()
         #expect(gallery.announcedRunners?.map(\.id) == ["b", "c", "a"])
         #expect(gallery.latestKnownDate.withLock(\.self) == Gallery.baseDate.addingTimeInterval(20))
     }
 
     @Test
-    func checkForAnnouncement_limits_runners_and_does_not_carry_over_the_rest() async {
+    func checkForAnnouncement_limits_runners_and_does_not_carry_over_the_rest() async throws {
         let gallery = Gallery(releasedTimes: ["a": 1, "b": 2, "c": 3, "d": 4, "e": 5, "f": 6, "g": 7])
-        await gallery.sut.checkForAnnouncement()
+        try await gallery.sut.checkForAnnouncement()
         #expect(gallery.announcedRunners?.map(\.id) == ["g", "f", "e", "d", "c"])
         #expect(gallery.requestedPaths.withLock { paths in paths.allSatisfy { !$0.hasPrefix("a/") && !$0.hasPrefix("b/") } })
         gallery.requestedPaths.withLock { $0 = [] }
-        await gallery.sut.checkForAnnouncement()
+        try await gallery.sut.checkForAnnouncement()
         #expect(gallery.requestedPaths.withLock(\.self) == ["manifest.json"])
     }
 
@@ -56,7 +56,7 @@ struct RunnerAnnouncementServiceTests {
     func checkForAnnouncement_reads_archive_in_app_language(languageCode: String?, displayName: String) async throws {
         let gallery = Gallery(releasedTimes: ["a": 1])
         gallery.appState.withLock { $0.languageCode = languageCode }
-        await gallery.sut.checkForAnnouncement()
+        try await gallery.sut.checkForAnnouncement()
         let runner = try #require(gallery.announcedRunners?.first)
         #expect(runner.id == "a")
         #expect(runner.displayName == displayName)
@@ -83,31 +83,33 @@ struct RunnerAnnouncementServiceTests {
         path: String,
         statusCode: Int,
         body: Data?
-    ) async {
+    ) async throws {
         let gallery = Gallery(releasedTimes: ["a": 1, "b": 2])
         let validResponse = gallery.responses.withLock { $0[path] }
         gallery.setResponse(path, statusCode: statusCode, data: body ?? validResponse?.data ?? Data())
-        await gallery.sut.checkForAnnouncement()
+        await #expect(throws: (any Error).self) {
+            try await gallery.sut.checkForAnnouncement()
+        }
         #expect(gallery.latestKnownDate.withLock(\.self) == Gallery.baseDate)
         #expect(gallery.announcedRunners == nil)
         gallery.responses.withLock { $0[path] = validResponse }
-        await gallery.sut.checkForAnnouncement()
+        try await gallery.sut.checkForAnnouncement()
         #expect(gallery.announcedRunners?.map(\.id) == ["b", "a"])
     }
 
     @Test
-    func checkForAnnouncement_announces_nothing_when_turned_off_during_request() async {
+    func checkForAnnouncement_announces_nothing_when_turned_off_during_request() async throws {
         let gallery = Gallery(releasedTimes: ["a": 1])
         gallery.requestHandler.withLock {
             $0 = { gallery.sut.updateNotifiesNewRunners(false) }
         }
-        await gallery.sut.checkForAnnouncement()
+        try await gallery.sut.checkForAnnouncement()
         #expect(gallery.latestKnownDate.withLock(\.self) == Gallery.baseDate)
         #expect(gallery.announcedRunners == nil)
     }
 
     @Test
-    func checkForAnnouncement_keeps_current_date_when_turned_off_and_on_during_request() async {
+    func checkForAnnouncement_keeps_current_date_when_turned_off_and_on_during_request() async throws {
         let gallery = Gallery(releasedTimes: ["a": 1])
         gallery.requestHandler.withLock {
             $0 = {
@@ -115,16 +117,16 @@ struct RunnerAnnouncementServiceTests {
                 gallery.sut.updateNotifiesNewRunners(true)
             }
         }
-        await gallery.sut.checkForAnnouncement()
+        try await gallery.sut.checkForAnnouncement()
         #expect(gallery.latestKnownDate.withLock(\.self) == Gallery.currentDate)
         #expect(gallery.announcedRunners == nil)
     }
 
     @Test
-    func updateNotifiesNewRunners_skips_runners_released_while_off() async {
+    func updateNotifiesNewRunners_skips_runners_released_while_off() async throws {
         let gallery = Gallery(notifiesNewRunners: false, releasedTimes: ["a": 1])
         gallery.sut.updateNotifiesNewRunners(true)
-        await gallery.sut.checkForAnnouncement()
+        try await gallery.sut.checkForAnnouncement()
         #expect(gallery.latestKnownDate.withLock(\.self) == Gallery.currentDate)
         #expect(gallery.announcedRunners == nil)
     }

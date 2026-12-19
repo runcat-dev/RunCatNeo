@@ -1,6 +1,6 @@
 /*
- ArchivedRunnerService.swift
- Model
+ ZIPReader.swift
+ DataSource
 
  Created by Takuto Nakamura on 2026/11/28.
  Copyright 2026 Kyome22 (Takuto Nakamura)
@@ -19,75 +19,9 @@
  */
 
 import Compression
-import DataSource
 import Foundation
-import ImageIO
-import UniformTypeIdentifiers
 
-struct ArchivedRunnerService {
-    private let dataClient: DataClient
-    private let fileManagerClient: FileManagerClient
-    private let uuidClient: UUIDClient
-
-    init(_ appDependencies: AppDependencies) {
-        dataClient = appDependencies.dataClient
-        fileManagerClient = appDependencies.fileManagerClient
-        uuidClient = appDependencies.uuidClient
-    }
-
-    func unarchive(from url: URL, languageCode: String?) throws -> ArchivedRunner {
-        let attributes = try fileManagerClient.attributesOfItem(url.path(percentEncoded: false))
-        guard let fileSize = attributes[.size] as? Int, fileSize <= ArchivedRunner.maxFileSize else {
-            throw RCNError.customRunner(.invalidRunnerArchive)
-        }
-        return try unarchive(dataClient.read(url), languageCode: languageCode)
-    }
-
-    func unarchive(_ data: Data, languageCode: String?) throws -> ArchivedRunner {
-        guard data.count <= ArchivedRunner.maxFileSize else {
-            throw RCNError.customRunner(.invalidRunnerArchive)
-        }
-        var entries = try ZIPReader(bytes: [UInt8](data)).entries()
-        guard let metadataData = entries.removeValue(forKey: ArchivedRunner.metadataEntryName),
-              let metadata = try? JSONDecoder().decode(RunnerMetadata.self, from: metadataData),
-              let runnerName = languageCode.flatMap({ metadata.displayName[$0] }) ?? metadata.displayName["en"] else {
-            throw RCNError.customRunner(.invalidRunnerArchive)
-        }
-        let frameImages = try sortedFrameDataList(in: entries).map(makeFrameImage(from:))
-        return ArchivedRunner(
-            runnerName: runnerName,
-            author: metadata.author,
-            isTemplate: metadata.type.isTemplate,
-            frameImages: frameImages
-        )
-    }
-
-    private func sortedFrameDataList(in frameEntries: [String: Data]) throws -> [Data] {
-        guard !frameEntries.isEmpty,
-              frameEntries.keys.allSatisfy({ $0.wholeMatch(of: #/frames/[^/]+\.png/#) != nil }) else {
-            throw RCNError.customRunner(.invalidRunnerArchive)
-        }
-        guard frameEntries.count <= FrameImage.maxCount else {
-            throw RCNError.customRunner(.frameLimitExceeded)
-        }
-        return frameEntries
-            .sorted { $0.key.localizedStandardCompare($1.key) == .orderedAscending }
-            .map(\.value)
-    }
-
-    private func makeFrameImage(from data: Data) throws -> FrameImage {
-        guard let imageSource = CGImageSourceCreateWithData(data as CFData, nil),
-              CGImageSourceGetType(imageSource) as String? == UTType.png.identifier,
-              let cgImage = CGImageSourceCreateImageAtIndex(imageSource, 0, nil),
-              cgImage.height == FrameImage.height,
-              FrameImage.widthRange.contains(cgImage.width) else {
-            throw RCNError.customRunner(.invalidFrameImage)
-        }
-        return FrameImage(id: uuidClient.create(), cgImage: cgImage)
-    }
-}
-
-private struct ZIPReader {
+struct ZIPReader {
     static let endRecordSignature = 0x06054b50
     static let centralDirectoryHeaderSignature = 0x02014b50
     static let localHeaderSignature = 0x04034b50

@@ -26,11 +26,12 @@ import Observation
 public final class CustomRunnerSettings: Composable {
     private let appDependencies: AppDependencies
     private let appStateClient: AppStateClient
+    private let dataClient: DataClient
+    private let fileManagerClient: FileManagerClient
     private let urlClient: URLClient
     private let uuidClient: UUIDClient
     private let logService: LogService
     private let runnerService: RunnerService
-    private let archivedRunnerService: ArchivedRunnerService
 
     public var customRunnerBundleList: [RunnerBundle]
     public var customRunnerEditor: CustomRunnerEditor?
@@ -52,11 +53,12 @@ public final class CustomRunnerSettings: Composable {
     ) {
         self.appDependencies = appDependencies
         self.appStateClient = appDependencies.appStateClient
+        self.dataClient = appDependencies.dataClient
+        self.fileManagerClient = appDependencies.fileManagerClient
         self.urlClient = appDependencies.urlClient
         self.uuidClient = appDependencies.uuidClient
         self.logService = .init(appDependencies)
         self.runnerService = .init(appDependencies)
-        self.archivedRunnerService = .init(appDependencies)
         self.customRunnerBundleList = customRunnerBundleList
         self.customRunnerEditor = customRunnerEditor
         self.showingGuidancePopover = showingGuidancePopover
@@ -138,16 +140,13 @@ public final class CustomRunnerSettings: Composable {
                 urlClient.stopAccessingSecurityScopedResource(url)
             }
             do {
-                let archivedRunner = try archivedRunnerService.unarchive(
-                    from: url,
-                    languageCode: Bundle.main.preferredLocalizations.first
-                )
+                let archivedRunner = try loadArchivedRunner(from: url)
                 customRunnerEditor = .init(
                     appDependencies,
                     id: uuidClient.create(),
                     runnerName: archivedRunner.runnerName,
                     isTemplate: archivedRunner.isTemplate,
-                    frameImages: archivedRunner.frameImages,
+                    frameImages: archivedRunner.cgImages.map { FrameImage(id: uuidClient.create(), cgImage: $0) },
                     action: { [weak self] in
                         await self?.send(.customRunnerEditor($0))
                     }
@@ -182,6 +181,17 @@ public final class CustomRunnerSettings: Composable {
             self.error = error
             showingAlert = true
         }
+    }
+
+    private func loadArchivedRunner(from url: URL) throws -> ArchivedRunner {
+        let attributes = try fileManagerClient.attributesOfItem(url.path(percentEncoded: false))
+        guard let fileSize = attributes[.size] as? Int, fileSize <= ArchivedRunner.maxFileSize else {
+            throw RCNError.customRunner(.invalidRunnerArchive)
+        }
+        return try ArchivedRunner(
+            data: dataClient.read(url),
+            languageCode: Bundle.main.preferredLocalizations.first
+        )
     }
 
     public enum Action: Sendable {
