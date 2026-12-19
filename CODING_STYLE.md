@@ -81,8 +81,10 @@ These are the authoritative line-level style rules for all Swift code in this re
 - Name test functions in snake_case as `subject_condition_expectation` (e.g. `decode_throws_when_title_missing`, `send_viewAppeared_reloads_customMetricsSources_from_user_defaults`).
 - Compare whole `Equatable` values with a single `#expect` instead of asserting properties one by one; add `Equatable` conformance to entities when tests need it.
 - Pass the expression under test directly to `#expect` instead of binding it to a temporary constant like `actual`; bind a constant (with a meaningful name) only when multiple assertions need the same value.
-- Write boolean assertions as `#expect(value)` and `#expect(!value)` — never `#expect(value == true)` or `#expect(value == false)`.
-- When the asserted value is `Bool?`, unwrap the optional with `try #require` into a named constant first and assert on that, adding `throws` to the test function as needed.
+- Write boolean assertions as `#expect(value)` and `#expect(!value)` — never `#expect(value == true)` or `#expect(value == false)` when the value is a non-optional `Bool`.
+- When the asserted value itself is `Bool?`, compare it directly: `#expect(value == true)` or `#expect(value == false)`.
+  Do not pass it to `#require`, which warns that a `Bool?` requirement is ambiguous.
+- When the assertion calls a `Bool` method on an optional value such as `URL?`, unwrap that value with `try #require` into a named constant first and assert on that, adding `throws` to the test function as needed.
   This is the one case where binding a constant for a single assertion is expected.
 
   ```swift
