@@ -276,6 +276,7 @@ struct CustomRunnerSettingsTests {
         await sut.send(.fileImporterResponse(.success(URL(filePath: "/tmp/tester.zip"))))
         #expect(sut.customRunnerEditor == nil)
         #expect(sut.error == .customRunner(.invalidRunnerArchive))
+        #expect(sut.showingAlert)
         #expect(readCount.withLock(\.self) == 0)
     }
 
