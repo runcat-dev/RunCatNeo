@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>dev.runcat.weather-qweather-sample</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/YOU/.runcat/update-weather-qweather.py</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>QWEATHER_API_HOST</key>
+        <string>abcxyz.qweatherapi.com</string>
+        <key>QWEATHER_DEVELOPER_ID</key>
+        <string>Q12345ABCD</string>
+        <key>QWEATHER_PROJECT_ID</key>
+        <string>ABCDE23456</string>
+        <key>QWEATHER_CREDENTIAL_ID</key>
+        <string>ABCDE12345</string>
+        <key>QWEATHER_PRIVATE_KEY_PATH</key>
+        <string>/Users/YOU/.runcat/ed25519-private.pem</string>
+    </dict>
+    <key>StartInterval</key>
+    <integer>3600</integer>
+    <key>RunAtLoad</key>
+    <true/>
+</dict>
+</plist>
