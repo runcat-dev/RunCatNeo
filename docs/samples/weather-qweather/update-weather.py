@@ -24,9 +24,9 @@ script reads its API Host, developer ID, project ID, credential ID and private
 key file path from the QWEATHER_* environment variables.
 """
 
-import base64
 import gzip
 import json
+import math
 import os
 import sys
 import tempfile
@@ -167,7 +167,10 @@ def number_value(container, key):
     value = container.get(key)
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise RuntimeError(f"the response has no numeric {key!r} value")
-    return float(value)
+    value = float(value)
+    if not math.isfinite(value):
+        raise RuntimeError(f"the response has a non-finite {key!r} value: {value}")
+    return value
 
 
 def fraction_value(container, key):
@@ -193,7 +196,7 @@ def forecast_time(entry):
         raise RuntimeError("the hourly forecast entry has no 'forecastTime' value")
     try:
         parsed = datetime.fromisoformat(
-            value[:-1] + "+00:00" if value.endswith("Z") else value
+            value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
         )
     except ValueError as error:
         raise RuntimeError(

@@ -18,15 +18,16 @@ QWeather API → update-weather.py → weather-qweather.json → RunCat Neo
 
 ## Setup
 
-1. Generate an Ed25519 private key and copy the script:
+1. Generate an Ed25519 key pair, upload the public key to QWeather, and copy the script:
    ```bash
    mkdir -p ~/.runcat
    openssl genpkey -algorithm ED25519 -out ~/.runcat/ed25519-private.pem
+   openssl pkey -pubout -in ~/.runcat/ed25519-private.pem > ~/.runcat/ed25519-public.pem
    chmod 600 ~/.runcat/ed25519-private.pem
    cp update-weather.py ~/.runcat/update-weather-qweather.py
    chmod +x ~/.runcat/update-weather-qweather.py
    ```
-   The script shows the weather in Tokyo. For another place, change `LATITUDE` and `LONGITUDE` in the copied script. Coordinates are rounded to two decimals and sent to QWeather.
+   In the QWeather console, open your project, click **Add Credential**, choose **JSON Web Token**, and paste the full contents of `ed25519-public.pem`. The console shows the credential's SHA-256 so you can confirm the right key was uploaded. The script shows the weather in Tokyo. For another place, change `LATITUDE` and `LONGITUDE` in the copied script. Coordinates are rounded to two decimals and sent to QWeather.
 2. Export the QWeather settings in the shell you test with:
    ```bash
    export QWEATHER_API_HOST="abcxyz.qweatherapi.com"   # API Host from the console settings
