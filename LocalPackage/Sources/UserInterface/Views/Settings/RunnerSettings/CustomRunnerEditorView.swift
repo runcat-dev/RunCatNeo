@@ -29,10 +29,16 @@ struct CustomRunnerEditorView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField(text: $store.runnerName) {
+                    LabeledContent {
+                        TextField(text: $store.runnerName) {
+                            Text("runnerName", bundle: .module)
+                        }
+                        .textFieldStyle(.roundedBorder)
+                        .labelsHidden()
+                        .multilineTextAlignment(.leading)
+                    } label: {
                         Text("runnerName", bundle: .module)
                     }
-                    .textFieldStyle(.roundedBorder)
                     Picker(selection: Binding<RenderingMode>(
                         get: { .init(isTemplate: store.isTemplate) },
                         asyncSet: { await store.send(.renderingModePickerSelected($0)) }
