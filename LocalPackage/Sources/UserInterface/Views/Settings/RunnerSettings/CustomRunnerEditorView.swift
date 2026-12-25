@@ -33,6 +33,7 @@ struct CustomRunnerEditorView: View {
                         Text("runnerName", bundle: .module)
                     }
                     .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(strategy: .writingDirectionBased)
                     Picker(selection: Binding<RenderingMode>(
                         get: { .init(isTemplate: store.isTemplate) },
                         asyncSet: { await store.send(.renderingModePickerSelected($0)) }
