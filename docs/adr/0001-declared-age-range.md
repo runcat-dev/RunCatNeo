@@ -55,7 +55,7 @@ Both forms of `requestAgeRange` work regardless of that value.
 
 Checked on macOS 27.2.1 in Japan with an adult Apple Account, using development-signed builds that had the entitlement and requested the age range without the region checks.
 The relaunch results below were measured with option A.
-Declining was tested with ScreenNote, another menu bar app, because an app that has been shared with cannot be reset.
+Declining was tested with a similar resident menu bar app, because an app that has been shared with cannot be reset.
 
 | State | Prompt on relaunch | Response |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ Declining was tested with ScreenNote, another menu bar app, because an app that 
 - With option A, the prompt appeared below the status bar item.
 - With option B, called from a `MenuBarExtra` label while the status bar window was the only window, the prompt also appeared below the item, and `declinedSharing` was returned after declining.
   Its top edge overlapped the menu bar slightly, but nothing was cut off.
-  This was tested with ScreenNote only, and only with the prompt that follows the first-time introduction.
+  This was tested with the similar menu bar app only, and only with the prompt that follows the first-time introduction.
 - `isEligibleForAgeFeatures` returned `false`, and `requiredRegulatoryFeatures` did not contain `declaredAgeRangeRequired`.
 - "Ask First", the default setting, asks once per app, not on every request.
 - System Settings lists the apps that requested the age range.
