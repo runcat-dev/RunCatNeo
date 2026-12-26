@@ -25,7 +25,7 @@ jobs:
       run:
         shell: bash
     env:
-      DEVELOPER_DIR: "/Applications/Xcode_27.2.0.app/Contents/Developer"
+      DEVELOPER_DIR: "/Applications/Xcode_27.3.0.app/Contents/Developer"
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       SIGNING_IDENTITY: "Developer ID Application"
 

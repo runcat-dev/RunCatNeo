@@ -41,7 +41,7 @@ RunCat Neo is available for installation on the App Store or via [Homebrew](http
 
 ## Development
 
-- Xcode 27.2+
+- Xcode 27.3+
 - Swift 6.2
 
 ## Architecture

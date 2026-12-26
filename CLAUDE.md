@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-RunCat Neo is a macOS menu-bar app that animates a running cat in the status bar to reflect system load. Target: macOS 26.0+, built with Xcode 27.2+, Swift 6.2 (with `ExistentialAny` upcoming feature enabled).
+RunCat Neo is a macOS menu-bar app that animates a running cat in the status bar to reflect system load. Target: macOS 26.0+, built with Xcode 27.3+, Swift 6.2 (with `ExistentialAny` upcoming feature enabled).
 
 ## Build & Test
 
