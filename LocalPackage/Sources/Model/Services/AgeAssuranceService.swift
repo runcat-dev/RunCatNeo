@@ -24,22 +24,18 @@ import DataSource
 struct AgeAssuranceService {
     private let ageRangeServiceClient: AgeRangeServiceClient
     private let appStateClient: AppStateClient
-    private let userDefaultsRepository: UserDefaultsRepository
 
     init(_ appDependencies: AppDependencies) {
         self.ageRangeServiceClient = appDependencies.ageRangeServiceClient
         self.appStateClient = appDependencies.appStateClient
-        self.userDefaultsRepository = .init(appDependencies.userDefaultsClient)
     }
 
     func requestAgeRangeIfNeeded(in window: NSWindow) async throws {
         guard !appStateClient.withLock(\.isDirectDistribution),
-              !userDefaultsRepository.hasRequestedAgeRange,
               try await ageRangeServiceClient.isEligibleForAgeFeatures(),
               try await ageRangeServiceClient.isDeclaredAgeRangeRequired() else {
             return
         }
         _ = try await ageRangeServiceClient.requestAgeRange(13, 16, 18, window)
-        userDefaultsRepository.hasRequestedAgeRange = true
     }
 }

@@ -21,7 +21,6 @@
 extension String {
     static let customMetricsConfiguration = "CUSTOM_METRICS_CONFIGURATION"
     static let customRunners = "CUSTOM_RUNNERS"
-    static let hasRequestedAgeRange = "HAS_REQUESTED_AGE_RANGE"
     static let hasShownOnboarding = "HAS_SHOWN_ONBOARDING"
     static let isFlippedHorizontally = "IS_FLIPPED_HORIZONTALLY"
     static let latestKnownRunnerReleasedDate = "LATEST_KNOWN_RUNNER_RELEASED_DATE"
