@@ -25,6 +25,9 @@ struct RunnerBarTests {
             },
             openWindow: .init { id in
                 callStack.withLock { $0.append("openWindow: \(id)") }
+            },
+            requestAgeRange: { firstAge, secondAge, thirdAge in
+                callStack.withLock { $0.append("requestAgeRange: \(firstAge), \(secondAge), \(thirdAge)") }
             }
         )
     }
@@ -63,6 +66,20 @@ struct RunnerBarTests {
         ))
         await sut.send(.viewAppeared("RunnerBarTests", makeEventBridge(recording: callStack)))
         #expect(callStack.withLock(\.self).isEmpty)
+        await sut.send(.viewDisappeared)
+    }
+
+    @MainActor @Test
+    func send_viewAppeared_requests_age_range_when_required() async {
+        let callStack = AllocatedUnfairLock<[String]>(initialState: [])
+        let sut = RunnerBar(.testDependencies(
+            ageRangeServiceClient: testDependency(of: AgeRangeServiceClient.self) {
+                $0.isEligibleForAgeFeatures = { true }
+                $0.isDeclaredAgeRangeRequired = { true }
+            }
+        ))
+        await sut.send(.viewAppeared("RunnerBarTests", makeEventBridge(recording: callStack)))
+        #expect(callStack.withLock(\.self) == ["requestAgeRange: 13, 16, 18"])
         await sut.send(.viewDisappeared)
     }
 
@@ -209,7 +226,8 @@ struct RunnerBarTests {
             },
             setColor: { _, _ in },
             setSpeed: { _ in },
-            openWindow: .init { _ in }
+            openWindow: .init { _ in },
+            requestAgeRange: { _, _, _ in }
         )
         let sut = RunnerBar(.testDependencies(
             appStateClient: .testDependency(appState),

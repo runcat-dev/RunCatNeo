@@ -26,6 +26,7 @@ public enum ErrorEvent {
     case importingCustomMetricsSourceFailed(any Error)
     case importingFrameImagesFailed(any Error)
     case importingSymbolImageFailed(any Error)
+    case requestingAgeRangeFailed(any Error)
     case switchingRunnerFailed(any Error)
 
     public var message: Logger.Message {
@@ -40,6 +41,8 @@ public enum ErrorEvent {
             "Failed importing frame images."
         case .importingSymbolImageFailed:
             "Failed importing symbol image."
+        case .requestingAgeRangeFailed:
+            "Failed requesting age range."
         case .switchingRunnerFailed:
             "Failed switching runner."
         }
@@ -52,6 +55,7 @@ public enum ErrorEvent {
             let .importingCustomMetricsSourceFailed(error),
             let .importingFrameImagesFailed(error),
             let .importingSymbolImageFailed(error),
+            let .requestingAgeRangeFailed(error),
             let .switchingRunnerFailed(error):
             ["cause": "\(error.localizedDescription)"]
         }
