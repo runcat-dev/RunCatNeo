@@ -35,3 +35,9 @@ Follow them over patterns copied from nearby code.
 ## Code Conventions
 
 `CODING_STYLE.md` defines line-level style rules (language, naming, comments, formatting, license headers). Architecture-level rules live in `ARCHITECTURE.md`. Contribution process rules (one PR per concern, PR/issue templates, review etiquette, localization policy, feature-request cost/benefit bar) live in `CONTRIBUTING.md`.
+
+## Architecture Decision Records
+
+Decisions whose reasons cannot be read from the code, such as why one technology was chosen over another, are recorded in `docs/adr/` as `NNNN-short-title.md`.
+Before changing an area that an ADR covers, read it and keep its decision unless the change deliberately revisits it; in that case, update the ADR or add a new one that supersedes it.
+When a change makes a comparable decision, add a new ADR with the context, the options considered, measurements if any, the decision, and its consequences.

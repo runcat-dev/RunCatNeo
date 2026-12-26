@@ -1,0 +1,84 @@
+# 0001: Request the declared age range only where the system requires it
+
+- Status: Accepted
+- Date: 2026-12-26
+
+## Context
+
+California's Digital Age Assurance Act (AB 1043) takes effect on January 1, 2027 and requires apps to request an age signal from the operating system or the app store.
+Apple provides the signal through the `DeclaredAgeRange` framework.
+
+RunCat Neo has no feature that depends on age, so it only needs to request the signal.
+Users outside the regulated regions should not see an age prompt from a menu bar app that shows system load.
+
+The framework offers three relevant calls.
+
+| Call | Availability | Purpose |
+| --- | --- | --- |
+| `isEligibleForAgeFeatures` | macOS 26.2 | Whether age-related obligations apply to the user |
+| `requiredRegulatoryFeatures` | macOS 26.4 | Which features the regulations require, such as `declaredAgeRangeRequired` |
+| `requestAgeRange(ageGates:_:_:in:)` | macOS 26.0 | Requests the age range and may show a prompt |
+
+Apple documents that `isEligibleForAgeFeatures` returns `false` on macOS.
+`requestAgeRange` works regardless of that value.
+
+## Options
+
+### When to request
+
+- **A. Always request on launch.**
+  It does not depend on the region check, but every user in the world sees the prompt.
+- **B. Check only `requiredRegulatoryFeatures`.**
+  It does not depend on `isEligibleForAgeFeatures`, but it could show the prompt on a system that reports the user as not eligible.
+- **C. Check `isEligibleForAgeFeatures`, then `requiredRegulatoryFeatures` (chosen).**
+  Nothing changes for users today, and the request starts without an app update once macOS reports both.
+  If macOS never reports the user as eligible, the request is never made, even in California.
+
+### How to avoid asking again
+
+- **A. Store a flag in `UserDefaults` after the first request.**
+  The first implementation did this, because the documentation does not say whether the prompt appears again after the user declines.
+- **B. Rely on the system (chosen).**
+  Request on every launch and let the system decide whether to show the prompt.
+
+## Verification
+
+Checked on macOS 27.2.1 in Japan with an adult Apple Account, using development-signed builds that had the entitlement and called `requestAgeRange` without the region checks.
+Declining was tested with ScreenNote, another menu bar app, because an app that has been shared with cannot be reset.
+
+| State | Prompt on relaunch | Response |
+| --- | --- | --- |
+| Shared | No | `sharing`, in 0.02 seconds |
+| Declined | No, in two relaunches | `declinedSharing`, in 0.13 seconds |
+| "Share with Apps" set to Never after sharing | No, in two launches | `declinedSharing`, in about 0.7 seconds |
+
+- The prompt can be shown from the window of the status bar item, and it appears right below the item.
+- `isEligibleForAgeFeatures` returned `false`, and `requiredRegulatoryFeatures` did not contain `declaredAgeRangeRequired`.
+- "Ask First", the default setting, asks once per app, not on every request.
+- System Settings lists the apps that requested the age range.
+  A declined app has a "Share Age Range Again" button, which lets the app request again.
+  A shared app has no such button, and setting "Share with Apps" to Never and back to "Ask First" restores the shared state.
+
+## Decision
+
+- On launch, request the age range only when `isEligibleForAgeFeatures` is `true` and `requiredRegulatoryFeatures` contains `declaredAgeRangeRequired`.
+- Do not store whether the request was made.
+  A flag would duplicate what the system remembers, and it would make "Share Age Range Again" do nothing.
+- Use the age gates 13, 16, and 18, which match the age brackets of the act.
+- Discard the response.
+  The app neither stores nor sends it, and no feature is limited by age.
+- Log an error and continue when a check or the request fails.
+- Exclude the direct distribution build.
+  Its Developer ID signing has no provisioning profile, which the `com.apple.developer.declared-age-range` entitlement needs.
+- Add the entitlement only to the App Store Release build, in `RunCatNeoAppStore.entitlements`, so that Debug builds and tests do not need an Apple Account.
+
+## Consequences
+
+- The behavior in California is not verified.
+  Check by July 1, 2027 whether macOS returns `true` for `isEligibleForAgeFeatures` there, and reconsider the condition if it does not.
+- Whether the act also covers the direct distribution build is not settled.
+  If it does, the release workflow needs a Developer ID provisioning profile with the entitlement.
+- Closing the first-time introduction with "Not Now" was not tested, so the prompt may appear again on the next launch in that case.
+- The prompt cannot be tested with a Debug build as it is.
+  Sign it with `RunCatNeoAppStore.entitlements` and skip the region checks temporarily.
+  Each app can go through the first prompt only once per Apple Account, as far as testing showed.
