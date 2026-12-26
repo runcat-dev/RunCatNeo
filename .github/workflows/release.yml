@@ -25,7 +25,7 @@ jobs:
       run:
         shell: bash
     env:
-      DEVELOPER_DIR: "/Applications/Xcode_27.2.0.app/Contents/Developer"
+      DEVELOPER_DIR: "/Applications/Xcode_27.3.0.app/Contents/Developer"
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       SIGNING_IDENTITY: "Developer ID Application"
 
@@ -40,6 +40,7 @@ jobs:
           echo "KEYCHAIN_PATH=$RUNNER_TEMP/signing.keychain-db" >> "$GITHUB_ENV"
           echo "API_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
           echo "BUILD_DIR=$RUNNER_TEMP/build" >> "$GITHUB_ENV"
+          echo "PROVISIONING_PROFILE_PATH=$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/runcatneo_devid.provisionprofile" >> "$GITHUB_ENV"
 
       - name: Show Xcode Version
         run: xcodebuild -version
@@ -59,6 +60,13 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security list-keychains -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | tr -d '"')
           rm "$CERTIFICATE_PATH"
+
+      - name: Install Provisioning Profile
+        env:
+          PROVISIONING_PROFILE_BASE64: ${{ secrets.DEVELOPER_ID_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          mkdir -p "$(dirname "$PROVISIONING_PROFILE_PATH")"
+          echo "$PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PROVISIONING_PROFILE_PATH"
 
       - name: Write App Store Connect API Key
         env:
@@ -93,6 +101,14 @@ jobs:
         run: |
           DIRECT_DISTRIBUTION="$(/usr/libexec/PlistBuddy -c "Print :DIRECT_DISTRIBUTION" "$BUILD_DIR/export/RunCatNeo.app/Contents/Info.plist")"
           test "$DIRECT_DISTRIBUTION" = "YES"
+
+      - name: Verify Declared Age Range Entitlement
+        run: |
+          APP_PATH="$BUILD_DIR/export/RunCatNeo.app"
+          codesign -d --entitlements - --xml "$APP_PATH" > "$RUNNER_TEMP/app.plist"
+          security cms -D -i "$APP_PATH/Contents/embedded.provisionprofile" > "$RUNNER_TEMP/profile.plist"
+          test "$(/usr/libexec/PlistBuddy -c "Print :com.apple.developer.declared-age-range" "$RUNNER_TEMP/app.plist")" = "true"
+          test "$(/usr/libexec/PlistBuddy -c "Print :Entitlements:com.apple.developer.declared-age-range" "$RUNNER_TEMP/profile.plist")" = "true"
 
       - name: Notarize App
         env:
@@ -145,4 +161,4 @@ jobs:
         if: always()
         run: |
           security delete-keychain "$KEYCHAIN_PATH" || true
-          rm -f "$API_KEY_PATH"
+          rm -f "$API_KEY_PATH" "$PROVISIONING_PROFILE_PATH"

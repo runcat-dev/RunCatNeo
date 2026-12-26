@@ -4,6 +4,11 @@
 <dict>
 	<key>method</key>
 	<string>developer-id</string>
+	<key>provisioningProfiles</key>
+	<dict>
+		<key>com.kyome.Neo.RunCat</key>
+		<string>runcatneo_devid</string>
+	</dict>
 	<key>signingStyle</key>
 	<string>manual</string>
 	<key>signingCertificate</key>
