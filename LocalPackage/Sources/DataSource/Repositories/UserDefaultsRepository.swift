@@ -65,6 +65,11 @@ public struct UserDefaultsRepository: Sendable {
         }
     }
 
+    public var hasRequestedAgeRange: Bool {
+        get { userDefaultsClient.bool(.hasRequestedAgeRange) }
+        nonmutating set { userDefaultsClient.set(newValue, .hasRequestedAgeRange) }
+    }
+
     public var hasShownOnboarding: Bool {
         get { userDefaultsClient.bool(.hasShownOnboarding) }
         nonmutating set { userDefaultsClient.set(newValue, .hasShownOnboarding) }

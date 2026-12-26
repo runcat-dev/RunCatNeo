@@ -7,12 +7,16 @@ import Testing
 @testable import Model
 
 struct RunnerBarTests {
-    private func makeEventBridge(recording callStack: AllocatedUnfairLock<[String]>) -> RunnerBar.Action.EventBridge {
+    private func makeEventBridge(
+        recording callStack: AllocatedUnfairLock<[String]>,
+        window: NSWindow? = nil
+    ) -> RunnerBar.Action.EventBridge {
         RunnerBar.Action.EventBridge(
             getBundleImage: { name in
                 callStack.withLock { $0.append("getBundleImage: \(name)") }
                 return NSImage(size: CGSize(width: 10, height: 18))
             },
+            getWindow: { window },
             setSize: { size in
                 callStack.withLock { $0.append("setSize: \(size.width)x\(size.height)") }
             },
@@ -63,6 +67,25 @@ struct RunnerBarTests {
         ))
         await sut.send(.viewAppeared("RunnerBarTests", makeEventBridge(recording: callStack)))
         #expect(callStack.withLock(\.self).isEmpty)
+        await sut.send(.viewDisappeared)
+    }
+
+    @MainActor @Test
+    func send_viewAppeared_requests_age_range_in_status_bar_window_when_required() async {
+        let window = NSWindow()
+        let requestedWindow = AllocatedUnfairLock<NSWindow?>(initialState: nil)
+        let sut = RunnerBar(.testDependencies(
+            ageRangeServiceClient: testDependency(of: AgeRangeServiceClient.self) {
+                $0.isEligibleForAgeFeatures = { true }
+                $0.isDeclaredAgeRangeRequired = { true }
+                $0.requestAgeRange = { _, _, _, window in
+                    requestedWindow.withLock { $0 = window }
+                    return .declinedSharing
+                }
+            }
+        ))
+        await sut.send(.viewAppeared("RunnerBarTests", makeEventBridge(recording: .init(initialState: []), window: window)))
+        #expect(requestedWindow.withLock(\.self) === window)
         await sut.send(.viewDisappeared)
     }
 
@@ -201,6 +224,7 @@ struct RunnerBarTests {
         let framePixels = AllocatedUnfairLock<[SampledPixel]>(initialState: [])
         let eventBridge = RunnerBar.Action.EventBridge(
             getBundleImage: { _ in makeFilledImage(color: .black) },
+            getWindow: { nil },
             setSize: { _ in },
             setFrames: { images, isTemplate in
                 guard !isTemplate else { return }

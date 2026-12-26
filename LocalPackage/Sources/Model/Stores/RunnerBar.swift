@@ -27,6 +27,7 @@ public final class RunnerBar: Composable {
     private let appStateClient: AppStateClient
     private let notificationCenterClient: NotificationCenterClient
     private let userDefaultsRepository: UserDefaultsRepository
+    private let ageAssuranceService: AgeAssuranceService
     private let logService: LogService
     private let onboardingService: OnboardingService
 
@@ -57,6 +58,7 @@ public final class RunnerBar: Composable {
         self.appStateClient = appDependencies.appStateClient
         self.notificationCenterClient = appDependencies.notificationCenterClient
         self.userDefaultsRepository = .init(appDependencies.userDefaultsClient)
+        self.ageAssuranceService = .init(appDependencies)
         self.logService = .init(appDependencies)
         self.onboardingService = .init(appDependencies)
         self.icon = icon
@@ -107,10 +109,20 @@ public final class RunnerBar: Composable {
             if onboardingService.needsOnboarding() {
                 eventBridge.openWindow(id: .onboarding)
             }
+            await requestAgeRangeIfNeeded(in: eventBridge.getWindow())
 
         case .viewDisappeared:
             task?.cancel()
             task = nil
+        }
+    }
+
+    private func requestAgeRangeIfNeeded(in window: NSWindow?) async {
+        guard let window else { return }
+        do {
+            try await ageAssuranceService.requestAgeRangeIfNeeded(in: window)
+        } catch {
+            logService.error(.requestingAgeRangeFailed(error))
         }
     }
 
@@ -188,6 +200,7 @@ public final class RunnerBar: Composable {
 
         public struct EventBridge: Sendable {
             public let getBundleImage: @MainActor @Sendable (String) -> NSImage
+            public let getWindow: @MainActor @Sendable () -> NSWindow?
             public var setSize: @MainActor @Sendable (CGSize) -> Void
             public var setFrames: @MainActor @Sendable ([NSImage], Bool) -> Void
             public var setColor: @MainActor @Sendable (CGColor, Bool) -> Void
@@ -196,6 +209,7 @@ public final class RunnerBar: Composable {
 
             public init(
                 getBundleImage: @escaping @MainActor @Sendable (String) -> NSImage,
+                getWindow: @escaping @MainActor @Sendable () -> NSWindow?,
                 setSize: @escaping @MainActor @Sendable (CGSize) -> Void,
                 setFrames: @escaping @MainActor @Sendable ([NSImage], Bool) -> Void,
                 setColor: @escaping @MainActor @Sendable (CGColor, Bool) -> Void,
@@ -203,6 +217,7 @@ public final class RunnerBar: Composable {
                 openWindow: OpenWindowActionWrapper
             ) {
                 self.getBundleImage = getBundleImage
+                self.getWindow = getWindow
                 self.setSize = setSize
                 self.setFrames = setFrames
                 self.setColor = setColor

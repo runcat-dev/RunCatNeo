@@ -22,6 +22,7 @@ import DataSource
 import SwiftUI
 
 public struct AppDependencies: Sendable {
+    public var ageRangeServiceClient = AgeRangeServiceClient.liveValue
     public var appStateClient = AppStateClient.liveValue
     public var dataClient = DataClient.liveValue
     public var dateClient = DateClient.liveValue
@@ -48,6 +49,7 @@ extension EnvironmentValues {
 
 extension AppDependencies {
     public static func testDependencies(
+        ageRangeServiceClient: AgeRangeServiceClient = .testValue,
         appStateClient: AppStateClient = .testValue,
         dataClient: DataClient = .testValue,
         dateClient: DateClient = .testValue,
@@ -66,6 +68,7 @@ extension AppDependencies {
         uuidClient: UUIDClient = .testValue
     ) -> AppDependencies {
         AppDependencies(
+            ageRangeServiceClient: ageRangeServiceClient,
             appStateClient: appStateClient,
             dataClient: dataClient,
             dateClient: dateClient,

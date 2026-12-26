@@ -76,6 +76,7 @@ struct RunnerBarView: View {
                 String(describing: Self.self),
                 .init(
                     getBundleImage: { NSImage(resource: .init(name: $0, bundle: .module)) },
+                    getWindow: { [weak statusBarButton] in statusBarButton?.window },
                     setSize: { backgroundLayer.setSize($0) },
                     setFrames: { runnerLayer.setFrames($0, $1) },
                     setColor: { runnerLayer.setColor($0, $1) },
