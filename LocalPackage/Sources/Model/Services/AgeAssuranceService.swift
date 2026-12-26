@@ -18,7 +18,6 @@
  limitations under the License.
  */
 
-import AppKit
 import DataSource
 
 struct AgeAssuranceService {
@@ -30,12 +29,11 @@ struct AgeAssuranceService {
         self.appStateClient = appDependencies.appStateClient
     }
 
-    func requestAgeRangeIfNeeded(in window: NSWindow) async throws {
+    func needsAgeRangeRequest() async throws -> Bool {
         guard !appStateClient.withLock(\.isDirectDistribution),
-              try await ageRangeServiceClient.isEligibleForAgeFeatures(),
-              try await ageRangeServiceClient.isDeclaredAgeRangeRequired() else {
-            return
+              try await ageRangeServiceClient.isEligibleForAgeFeatures() else {
+            return false
         }
-        _ = try await ageRangeServiceClient.requestAgeRange(13, 16, 18, window)
+        return try await ageRangeServiceClient.isDeclaredAgeRangeRequired()
     }
 }

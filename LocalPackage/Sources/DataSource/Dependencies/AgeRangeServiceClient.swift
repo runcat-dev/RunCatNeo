@@ -18,13 +18,11 @@
  limitations under the License.
  */
 
-import AppKit
 import DeclaredAgeRange
 
 public struct AgeRangeServiceClient: DependencyClient {
     public var isEligibleForAgeFeatures: @Sendable () async throws -> Bool
     public var isDeclaredAgeRangeRequired: @Sendable () async throws -> Bool
-    public var requestAgeRange: @Sendable (Int, Int?, Int?, NSWindow) async throws -> AgeRangeService.Response
 
     public static let liveValue = Self(
         isEligibleForAgeFeatures: {
@@ -34,13 +32,11 @@ public struct AgeRangeServiceClient: DependencyClient {
         isDeclaredAgeRangeRequired: {
             guard #available(macOS 26.4, *) else { return false }
             return try await AgeRangeService.shared.requiredRegulatoryFeatures.contains(.declaredAgeRangeRequired)
-        },
-        requestAgeRange: { try await AgeRangeService.shared.requestAgeRange(ageGates: $0, $1, $2, in: $3) }
+        }
     )
 
     public static let testValue = Self(
         isEligibleForAgeFeatures: { false },
-        isDeclaredAgeRangeRequired: { false },
-        requestAgeRange: { _, _, _, _ in .declinedSharing }
+        isDeclaredAgeRangeRequired: { false }
     )
 }

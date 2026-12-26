@@ -1,5 +1,4 @@
 import AllocatedUnfairLock
-import AppKit
 import Testing
 
 @testable import DataSource
@@ -7,7 +6,7 @@ import Testing
 
 struct AgeAssuranceServiceTests {
     private func makeService(
-        recording callStack: AllocatedUnfairLock<[String]>,
+        recording callStack: AllocatedUnfairLock<[String]> = .init(initialState: []),
         isEligible: Bool = true,
         isRequired: Bool = true,
         isDirectDistribution: Bool = false
@@ -23,49 +22,40 @@ struct AgeAssuranceServiceTests {
                     callStack.withLock { $0.append("isDeclaredAgeRangeRequired") }
                     return isRequired
                 }
-                $0.requestAgeRange = { firstAge, secondAge, thirdAge, _ in
-                    let ageGates = [firstAge, secondAge, thirdAge].compactMap(\.self)
-                    callStack.withLock { $0.append("requestAgeRange: \(ageGates)") }
-                    return .declinedSharing
-                }
             },
             appStateClient: .testDependency(appState)
         ))
     }
 
-    @MainActor @Test
-    func requestAgeRangeIfNeeded_requests_age_range_when_required() async throws {
-        let callStack = AllocatedUnfairLock<[String]>(initialState: [])
-        let sut = makeService(recording: callStack)
-        try await sut.requestAgeRangeIfNeeded(in: NSWindow())
-        #expect(callStack.withLock(\.self) == [
-            "isEligibleForAgeFeatures",
-            "isDeclaredAgeRangeRequired",
-            "requestAgeRange: [13, 16, 18]",
-        ])
+    @Test
+    func needsAgeRangeRequest_returns_true_when_eligible_and_required() async throws {
+        let sut = makeService()
+        let actual = try await sut.needsAgeRangeRequest()
+        #expect(actual)
     }
 
-    @MainActor @Test
-    func requestAgeRangeIfNeeded_does_not_check_requirement_when_not_eligible() async throws {
+    @Test
+    func needsAgeRangeRequest_returns_false_without_checking_requirement_when_not_eligible() async throws {
         let callStack = AllocatedUnfairLock<[String]>(initialState: [])
         let sut = makeService(recording: callStack, isEligible: false)
-        try await sut.requestAgeRangeIfNeeded(in: NSWindow())
+        let actual = try await sut.needsAgeRangeRequest()
+        #expect(!actual)
         #expect(callStack.withLock(\.self) == ["isEligibleForAgeFeatures"])
     }
 
-    @MainActor @Test
-    func requestAgeRangeIfNeeded_does_not_request_when_not_required() async throws {
-        let callStack = AllocatedUnfairLock<[String]>(initialState: [])
-        let sut = makeService(recording: callStack, isRequired: false)
-        try await sut.requestAgeRangeIfNeeded(in: NSWindow())
-        #expect(callStack.withLock(\.self) == ["isEligibleForAgeFeatures", "isDeclaredAgeRangeRequired"])
+    @Test
+    func needsAgeRangeRequest_returns_false_when_not_required() async throws {
+        let sut = makeService(isRequired: false)
+        let actual = try await sut.needsAgeRangeRequest()
+        #expect(!actual)
     }
 
-    @MainActor @Test
-    func requestAgeRangeIfNeeded_does_nothing_when_directly_distributed() async throws {
+    @Test
+    func needsAgeRangeRequest_returns_false_without_any_check_when_directly_distributed() async throws {
         let callStack = AllocatedUnfairLock<[String]>(initialState: [])
         let sut = makeService(recording: callStack, isDirectDistribution: true)
-        try await sut.requestAgeRangeIfNeeded(in: NSWindow())
+        let actual = try await sut.needsAgeRangeRequest()
+        #expect(!actual)
         #expect(callStack.withLock(\.self).isEmpty)
     }
 }

@@ -11,16 +11,17 @@ Apple provides the signal through the `DeclaredAgeRange` framework.
 RunCat Neo has no feature that depends on age, so it only needs to request the signal.
 Users outside the regulated regions should not see an age prompt from a menu bar app that shows system load.
 
-The framework offers three relevant calls.
+The framework offers these relevant calls.
 
 | Call | Availability | Purpose |
 | --- | --- | --- |
 | `isEligibleForAgeFeatures` | macOS 26.2 | Whether age-related obligations apply to the user |
 | `requiredRegulatoryFeatures` | macOS 26.4 | Which features the regulations require, such as `declaredAgeRangeRequired` |
-| `requestAgeRange(ageGates:_:_:in:)` | macOS 26.0 | Requests the age range and may show a prompt |
+| `AgeRangeService.requestAgeRange(ageGates:_:_:in:)` | macOS 26.0 | Requests the age range and may show a prompt in an `NSWindow` |
+| `EnvironmentValues.requestAgeRange` | macOS 26.0 | The same request for SwiftUI, without passing a window |
 
 Apple documents that `isEligibleForAgeFeatures` returns `false` on macOS.
-`requestAgeRange` works regardless of that value.
+Both forms of `requestAgeRange` work regardless of that value.
 
 ## Options
 
@@ -41,9 +42,19 @@ Apple documents that `isEligibleForAgeFeatures` returns `false` on macOS.
 - **B. Rely on the system (chosen).**
   Request on every launch and let the system decide whether to show the prompt.
 
+### How to present the prompt
+
+- **A. Pass the window of the status bar item to `AgeRangeService.requestAgeRange(ageGates:_:_:in:)`.**
+  The first implementation did this.
+  It works, but the view has to hand an `NSWindow` to the store.
+- **B. Call `EnvironmentValues.requestAgeRange` from the menu bar label (chosen).**
+  SwiftUI finds the window, and the view passes the action to the store in the same way as `openWindow`.
+  The documentation does not say which window is used when the app has no regular window, so this was tested.
+
 ## Verification
 
-Checked on macOS 27.2.1 in Japan with an adult Apple Account, using development-signed builds that had the entitlement and called `requestAgeRange` without the region checks.
+Checked on macOS 27.2.1 in Japan with an adult Apple Account, using development-signed builds that had the entitlement and requested the age range without the region checks.
+The relaunch results below were measured with option A.
 Declining was tested with ScreenNote, another menu bar app, because an app that has been shared with cannot be reset.
 
 | State | Prompt on relaunch | Response |
@@ -52,7 +63,10 @@ Declining was tested with ScreenNote, another menu bar app, because an app that 
 | Declined | No, in two relaunches | `declinedSharing`, in 0.13 seconds |
 | "Share with Apps" set to Never after sharing | No, in two launches | `declinedSharing`, in about 0.7 seconds |
 
-- The prompt can be shown from the window of the status bar item, and it appears right below the item.
+- With option A, the prompt appeared below the status bar item.
+- With option B, called from a `MenuBarExtra` label while the status bar window was the only window, the prompt also appeared below the item, and `declinedSharing` was returned after declining.
+  Its top edge overlapped the menu bar slightly, but nothing was cut off.
+  This was tested with ScreenNote only, and only with the prompt that follows the first-time introduction.
 - `isEligibleForAgeFeatures` returned `false`, and `requiredRegulatoryFeatures` did not contain `declaredAgeRangeRequired`.
 - "Ask First", the default setting, asks once per app, not on every request.
 - System Settings lists the apps that requested the age range.
@@ -62,6 +76,7 @@ Declining was tested with ScreenNote, another menu bar app, because an app that 
 ## Decision
 
 - On launch, request the age range only when `isEligibleForAgeFeatures` is `true` and `requiredRegulatoryFeatures` contains `declaredAgeRangeRequired`.
+- Request through `EnvironmentValues.requestAgeRange` from the menu bar label.
 - Do not store whether the request was made.
   A flag would duplicate what the system remembers, and it would make "Share Age Range Again" do nothing.
 - Use the age gates 13, 16, and 18, which match the age brackets of the act.

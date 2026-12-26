@@ -109,7 +109,7 @@ public final class RunnerBar: Composable {
             if onboardingService.needsOnboarding() {
                 eventBridge.openWindow(id: .onboarding)
             }
-            await requestAgeRangeIfNeeded(in: eventBridge.getWindow())
+            await requestAgeRangeIfNeeded(using: eventBridge)
 
         case .viewDisappeared:
             task?.cancel()
@@ -117,10 +117,10 @@ public final class RunnerBar: Composable {
         }
     }
 
-    private func requestAgeRangeIfNeeded(in window: NSWindow?) async {
-        guard let window else { return }
+    private func requestAgeRangeIfNeeded(using eventBridge: Action.EventBridge) async {
         do {
-            try await ageAssuranceService.requestAgeRangeIfNeeded(in: window)
+            guard try await ageAssuranceService.needsAgeRangeRequest() else { return }
+            try await eventBridge.requestAgeRange(13, 16, 18)
         } catch {
             logService.error(.requestingAgeRangeFailed(error))
         }
@@ -200,29 +200,29 @@ public final class RunnerBar: Composable {
 
         public struct EventBridge: Sendable {
             public let getBundleImage: @MainActor @Sendable (String) -> NSImage
-            public let getWindow: @MainActor @Sendable () -> NSWindow?
             public var setSize: @MainActor @Sendable (CGSize) -> Void
             public var setFrames: @MainActor @Sendable ([NSImage], Bool) -> Void
             public var setColor: @MainActor @Sendable (CGColor, Bool) -> Void
             public var setSpeed: @MainActor @Sendable (Float) -> Void
             public var openWindow: OpenWindowActionWrapper
+            public var requestAgeRange: @MainActor @Sendable (Int, Int, Int) async throws -> Void
 
             public init(
                 getBundleImage: @escaping @MainActor @Sendable (String) -> NSImage,
-                getWindow: @escaping @MainActor @Sendable () -> NSWindow?,
                 setSize: @escaping @MainActor @Sendable (CGSize) -> Void,
                 setFrames: @escaping @MainActor @Sendable ([NSImage], Bool) -> Void,
                 setColor: @escaping @MainActor @Sendable (CGColor, Bool) -> Void,
                 setSpeed: @escaping @MainActor @Sendable (Float) -> Void,
-                openWindow: OpenWindowActionWrapper
+                openWindow: OpenWindowActionWrapper,
+                requestAgeRange: @escaping @MainActor @Sendable (Int, Int, Int) async throws -> Void
             ) {
                 self.getBundleImage = getBundleImage
-                self.getWindow = getWindow
                 self.setSize = setSize
                 self.setFrames = setFrames
                 self.setColor = setColor
                 self.setSpeed = setSpeed
                 self.openWindow = openWindow
+                self.requestAgeRange = requestAgeRange
             }
         }
     }

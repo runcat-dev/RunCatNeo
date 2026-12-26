@@ -18,6 +18,7 @@
  limitations under the License.
  */
 
+import DeclaredAgeRange
 import Model
 import SwiftUI
 
@@ -32,6 +33,7 @@ import SwiftUI
 // Intel Macs, where `backgroundLayer` is therefore not installed and the gap stays empty.
 struct RunnerBarView: View {
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.requestAgeRange) private var requestAgeRange
     @StateObject var store: RunnerBar
 
     private var iconImage: NSImage {
@@ -76,12 +78,12 @@ struct RunnerBarView: View {
                 String(describing: Self.self),
                 .init(
                     getBundleImage: { NSImage(resource: .init(name: $0, bundle: .module)) },
-                    getWindow: { [weak statusBarButton] in statusBarButton?.window },
                     setSize: { backgroundLayer.setSize($0) },
                     setFrames: { runnerLayer.setFrames($0, $1) },
                     setColor: { runnerLayer.setColor($0, $1) },
                     setSpeed: { runnerLayer.setSpeed($0) },
-                    openWindow: .init { openWindow(id: $0) }
+                    openWindow: .init { openWindow(id: $0) },
+                    requestAgeRange: { _ = try await requestAgeRange(ageGates: $0, $1, $2) }
                 )
             ))
         }
