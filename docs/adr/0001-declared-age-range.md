@@ -89,7 +89,9 @@ Declining was tested with a similar resident menu bar app, because an app that h
   The app neither stores nor sends it, and no feature is limited by age.
 - Log an error and continue when a check or the request fails.
 - Treat the direct distribution build in the same way as the App Store build.
-  No text limiting the act to apps from a store was found, and the same app should not behave differently depending on where it was downloaded.
+  The same app should not behave differently depending on where it was downloaded, and the act does not appear to be limited to apps from a store.
+  California Civil Code [section 1798.500(c)](https://california.public.law/codes/civil_code_section_1798.500) defines an application by the devices it runs on, not by how it is distributed, and [section 1798.501(b)(1)](https://california.public.law/codes/civil_code_section_1798.501) requires a developer to request the signal from the operating system provider or a store.
+  This is our reading of a third-party copy of the code, not legal advice or a settled interpretation.
   The `com.apple.developer.declared-age-range` entitlement needs a provisioning profile, so the release workflow signs this build with the Developer ID profile `runcatneo_devid`.
 - Add the entitlement only to Release builds, in `RunCatNeoRelease.entitlements`, so that Debug builds and tests do not need an Apple Account.
 
@@ -97,6 +99,10 @@ Declining was tested with a similar resident menu bar app, because an app that h
 
 - The behavior in California is not verified.
   Check by July 1, 2027 whether macOS returns `true` for `isEligibleForAgeFeatures` there, and reconsider the condition if it does not.
+- The act was amended by AB 1856 in September 2026, and the text we read may not include the amendment.
+  Check the amended text, including whether it changes the definition of an application or the duty of developers.
+- The age range prompt has not been tested in the direct distribution build.
+  The results above come from development-signed builds.
 - macOS may refuse to launch the direct distribution build if its profile does not match the certificate, the bundle identifier, or the entitlements.
   Recreate `runcatneo_devid` and update the `DEVELOPER_ID_PROVISIONING_PROFILE_BASE64` secret when the Developer ID certificate or the capabilities of the App ID change, or before the profile expires.
 - Closing the first-time introduction with "Not Now" was not tested, so the prompt may appear again on the next launch in that case.
