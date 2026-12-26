@@ -8,11 +8,9 @@ struct AgeAssuranceServiceTests {
     private func makeService(
         recording callStack: AllocatedUnfairLock<[String]> = .init(initialState: []),
         isEligible: Bool = true,
-        isRequired: Bool = true,
-        isDirectDistribution: Bool = false
+        isRequired: Bool = true
     ) -> AgeAssuranceService {
-        let appState = AllocatedUnfairLock<AppState>(initialState: .init(isDirectDistribution: isDirectDistribution))
-        return AgeAssuranceService(.testDependencies(
+        AgeAssuranceService(.testDependencies(
             ageRangeServiceClient: testDependency(of: AgeRangeServiceClient.self) {
                 $0.isEligibleForAgeFeatures = {
                     callStack.withLock { $0.append("isEligibleForAgeFeatures") }
@@ -22,8 +20,7 @@ struct AgeAssuranceServiceTests {
                     callStack.withLock { $0.append("isDeclaredAgeRangeRequired") }
                     return isRequired
                 }
-            },
-            appStateClient: .testDependency(appState)
+            }
         ))
     }
 
@@ -48,14 +45,5 @@ struct AgeAssuranceServiceTests {
         let sut = makeService(isRequired: false)
         let actual = try await sut.needsAgeRangeRequest()
         #expect(!actual)
-    }
-
-    @Test
-    func needsAgeRangeRequest_returns_false_without_any_check_when_directly_distributed() async throws {
-        let callStack = AllocatedUnfairLock<[String]>(initialState: [])
-        let sut = makeService(recording: callStack, isDirectDistribution: true)
-        let actual = try await sut.needsAgeRangeRequest()
-        #expect(!actual)
-        #expect(callStack.withLock(\.self).isEmpty)
     }
 }

@@ -88,17 +88,18 @@ Declining was tested with a similar resident menu bar app, because an app that h
 - Discard the response.
   The app neither stores nor sends it, and no feature is limited by age.
 - Log an error and continue when a check or the request fails.
-- Exclude the direct distribution build.
-  Its Developer ID signing has no provisioning profile, which the `com.apple.developer.declared-age-range` entitlement needs.
-- Add the entitlement only to the App Store Release build, in `RunCatNeoAppStore.entitlements`, so that Debug builds and tests do not need an Apple Account.
+- Treat the direct distribution build in the same way as the App Store build.
+  No text limiting the act to apps from a store was found, and the same app should not behave differently depending on where it was downloaded.
+  The `com.apple.developer.declared-age-range` entitlement needs a provisioning profile, so the release workflow signs this build with the Developer ID profile `runcatneo_devid`.
+- Add the entitlement only to Release builds, in `RunCatNeoRelease.entitlements`, so that Debug builds and tests do not need an Apple Account.
 
 ## Consequences
 
 - The behavior in California is not verified.
   Check by July 1, 2027 whether macOS returns `true` for `isEligibleForAgeFeatures` there, and reconsider the condition if it does not.
-- Whether the act also covers the direct distribution build is not settled.
-  If it does, the release workflow needs a Developer ID provisioning profile with the entitlement.
+- macOS may refuse to launch the direct distribution build if its profile does not match the certificate, the bundle identifier, or the entitlements.
+  Recreate `runcatneo_devid` and update the `DEVELOPER_ID_PROVISIONING_PROFILE_BASE64` secret when the Developer ID certificate or the capabilities of the App ID change, or before the profile expires.
 - Closing the first-time introduction with "Not Now" was not tested, so the prompt may appear again on the next launch in that case.
 - The prompt cannot be tested with a Debug build as it is.
-  Sign it with `RunCatNeoAppStore.entitlements` and skip the region checks temporarily.
+  Sign it with `RunCatNeoRelease.entitlements` and skip the region checks temporarily.
   Each app can go through the first prompt only once per Apple Account, as far as testing showed.
