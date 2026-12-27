@@ -24,12 +24,12 @@ import Observation
 
 @MainActor @Observable
 public final class RunnerBar: Composable {
+    private let ageRangeServiceClient: AgeRangeServiceClient
     private let appStateClient: AppStateClient
+    private let deviceModelClient: DeviceModelClient
     private let notificationCenterClient: NotificationCenterClient
     private let userDefaultsRepository: UserDefaultsRepository
-    private let ageAssuranceService: AgeAssuranceService
     private let logService: LogService
-    private let onboardingService: OnboardingService
 
     @ObservationIgnored private var eventBridge: Action.EventBridge?
     @ObservationIgnored private var appearance: NSAppearance?
@@ -55,12 +55,12 @@ public final class RunnerBar: Composable {
         isTemplate: Bool = false,
         action: @escaping (Action) async -> Void = { _ in }
     ) {
+        self.ageRangeServiceClient = appDependencies.ageRangeServiceClient
         self.appStateClient = appDependencies.appStateClient
+        self.deviceModelClient = appDependencies.deviceModelClient
         self.notificationCenterClient = appDependencies.notificationCenterClient
         self.userDefaultsRepository = .init(appDependencies.userDefaultsClient)
-        self.ageAssuranceService = .init(appDependencies)
         self.logService = .init(appDependencies)
-        self.onboardingService = .init(appDependencies)
         self.icon = icon
         self.size = size
         self.isTemplate = isTemplate
@@ -106,9 +106,7 @@ public final class RunnerBar: Composable {
                     }
                 }
             }
-            if onboardingService.needsOnboarding() {
-                eventBridge.openWindow(id: .onboarding)
-            }
+            openOnboardingIfNeeded(using: eventBridge)
             await requestAgeRangeIfNeeded(using: eventBridge)
 
         case .viewDisappeared:
@@ -117,9 +115,21 @@ public final class RunnerBar: Composable {
         }
     }
 
+    private func openOnboardingIfNeeded(using eventBridge: Action.EventBridge) {
+        let hasDisplayCutout = deviceModelClient.current()?.displayCutout != nil
+        guard ProcessInfo.alwaysShowsOnboarding
+                || (hasDisplayCutout && !userDefaultsRepository.hasShownOnboarding) else {
+            return
+        }
+        eventBridge.openWindow(id: .onboarding)
+    }
+
     private func requestAgeRangeIfNeeded(using eventBridge: Action.EventBridge) async {
         do {
-            guard try await ageAssuranceService.needsAgeRangeRequest() else { return }
+            guard try await ageRangeServiceClient.isEligibleForAgeFeatures(),
+                  try await ageRangeServiceClient.isDeclaredAgeRangeRequired() else {
+                return
+            }
             try await eventBridge.requestAgeRange(13, 16, 18)
         } catch {
             logService.error(.requestingAgeRangeFailed(error))
