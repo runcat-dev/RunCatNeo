@@ -81,7 +81,7 @@ Declining was tested with a similar resident menu bar app, because an app that h
   `RegulatoryFeature` is only available on macOS 26.4 and later, and a stored property cannot have a type that is newer than the deployment target, macOS 26.0.
   Returning the raw set would need type erasure or a mirrored type, which is more complex than the one-line membership check it would move.
   For the same reason, the client returns `false` on versions of macOS that do not have the API.
-  When the deployment target reaches macOS 26.4, return the raw set and move the check to `AgeAssuranceService`.
+  When the deployment target reaches macOS 26.4, return the raw set and move the check to `RunnerBar`.
 - Do not store whether the request was made.
   A flag would duplicate what the system remembers, and it would make "Share Age Range Again" do nothing.
 - Use the age gates 13, 16, and 18, which match the age brackets of the act.

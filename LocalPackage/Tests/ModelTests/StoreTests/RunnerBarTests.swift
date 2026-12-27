@@ -41,11 +41,24 @@ struct RunnerBarTests {
     }
 
     @MainActor @Test
-    func send_viewAppeared_opens_onboarding_when_needed() async {
+    func send_viewAppeared_opens_onboarding_when_mac_has_notch_and_onboarding_not_shown() async {
         let callStack = AllocatedUnfairLock<[String]>(initialState: [])
         let sut = RunnerBar(.testDependencies(
             deviceModelClient: testDependency(of: DeviceModelClient.self) {
                 $0.current = { .Macintosh(.Mac15_6) }
+            }
+        ))
+        await sut.send(.viewAppeared("RunnerBarTests", makeEventBridge(recording: callStack)))
+        #expect(callStack.withLock(\.self) == ["openWindow: ONBOARDING"])
+        await sut.send(.viewDisappeared)
+    }
+
+    @MainActor @Test
+    func send_viewAppeared_opens_onboarding_when_mac_has_punch_hole_and_onboarding_not_shown() async {
+        let callStack = AllocatedUnfairLock<[String]>(initialState: [])
+        let sut = RunnerBar(.testDependencies(
+            deviceModelClient: testDependency(of: DeviceModelClient.self) {
+                $0.current = { .Macintosh(.Mac17_13) }
             }
         ))
         await sut.send(.viewAppeared("RunnerBarTests", makeEventBridge(recording: callStack)))
@@ -70,7 +83,29 @@ struct RunnerBarTests {
     }
 
     @MainActor @Test
-    func send_viewAppeared_requests_age_range_when_required() async {
+    func send_viewAppeared_does_not_open_onboarding_when_mac_has_no_display_cutout() async {
+        let callStack = AllocatedUnfairLock<[String]>(initialState: [])
+        let sut = RunnerBar(.testDependencies(
+            deviceModelClient: testDependency(of: DeviceModelClient.self) {
+                $0.current = { .Macintosh(.iMac4_1) }
+            }
+        ))
+        await sut.send(.viewAppeared("RunnerBarTests", makeEventBridge(recording: callStack)))
+        #expect(callStack.withLock(\.self).isEmpty)
+        await sut.send(.viewDisappeared)
+    }
+
+    @MainActor @Test
+    func send_viewAppeared_does_not_open_onboarding_when_device_model_is_unknown() async {
+        let callStack = AllocatedUnfairLock<[String]>(initialState: [])
+        let sut = RunnerBar(.testDependencies())
+        await sut.send(.viewAppeared("RunnerBarTests", makeEventBridge(recording: callStack)))
+        #expect(callStack.withLock(\.self).isEmpty)
+        await sut.send(.viewDisappeared)
+    }
+
+    @MainActor @Test
+    func send_viewAppeared_requests_age_range_when_eligible_and_required() async {
         let callStack = AllocatedUnfairLock<[String]>(initialState: [])
         let sut = RunnerBar(.testDependencies(
             ageRangeServiceClient: testDependency(of: AgeRangeServiceClient.self) {
@@ -80,6 +115,46 @@ struct RunnerBarTests {
         ))
         await sut.send(.viewAppeared("RunnerBarTests", makeEventBridge(recording: callStack)))
         #expect(callStack.withLock(\.self) == ["requestAgeRange: 13, 16, 18"])
+        await sut.send(.viewDisappeared)
+    }
+
+    @MainActor @Test
+    func send_viewAppeared_does_not_check_age_range_requirement_when_not_eligible() async {
+        let callStack = AllocatedUnfairLock<[String]>(initialState: [])
+        let sut = RunnerBar(.testDependencies(
+            ageRangeServiceClient: testDependency(of: AgeRangeServiceClient.self) {
+                $0.isEligibleForAgeFeatures = {
+                    callStack.withLock { $0.append("isEligibleForAgeFeatures") }
+                    return false
+                }
+                $0.isDeclaredAgeRangeRequired = {
+                    callStack.withLock { $0.append("isDeclaredAgeRangeRequired") }
+                    return true
+                }
+            }
+        ))
+        await sut.send(.viewAppeared("RunnerBarTests", makeEventBridge(recording: callStack)))
+        #expect(callStack.withLock(\.self) == ["isEligibleForAgeFeatures"])
+        await sut.send(.viewDisappeared)
+    }
+
+    @MainActor @Test
+    func send_viewAppeared_does_not_request_age_range_when_not_required() async {
+        let callStack = AllocatedUnfairLock<[String]>(initialState: [])
+        let sut = RunnerBar(.testDependencies(
+            ageRangeServiceClient: testDependency(of: AgeRangeServiceClient.self) {
+                $0.isEligibleForAgeFeatures = {
+                    callStack.withLock { $0.append("isEligibleForAgeFeatures") }
+                    return true
+                }
+                $0.isDeclaredAgeRangeRequired = {
+                    callStack.withLock { $0.append("isDeclaredAgeRangeRequired") }
+                    return false
+                }
+            }
+        ))
+        await sut.send(.viewAppeared("RunnerBarTests", makeEventBridge(recording: callStack)))
+        #expect(callStack.withLock(\.self) == ["isEligibleForAgeFeatures", "isDeclaredAgeRangeRequired"])
         await sut.send(.viewDisappeared)
     }
 
